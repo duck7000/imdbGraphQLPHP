@@ -110,6 +110,11 @@ class Title extends MdbBase
     /**
      * Get title, originalTitle, year, endYear and movietype data in one method
      * @return array
+     *     [title]          string|null
+     *     [originalTitle]  string|null
+     *     [year]           int|null
+     *     [endYear]        int|null
+     *     [movietype]      string|null
      */
     public function titleYearMovietype(): array
     {
@@ -134,16 +139,15 @@ query TitleYearMovietype(\$id: ID!) {
 EOF;
         $data = $this->graphql->query($query, "TitleYearMovietype", ["id" => "tt$this->imdbID"]);
         $this->mainTitleYearMovietype = array(
-            'title' => isset($data->title->titleText->text) ?
-                             trim(str_replace('"', ':', trim($data->title->titleText->text, '"'))) : null,
-            'originalTitle' => isset($data->title->originalTitleText->text) ?
-                                     trim(str_replace('"', ':', trim($data->title->originalTitleText->text, '"'))) : null,
-            'year' => isset($data->title->releaseYear->year) ?
-                            $data->title->releaseYear->year : null,
-            'endYear' => isset($data->title->releaseYear->endYear) ?
-                               $data->title->releaseYear->endYear : null,
-            'movietype' => isset($data->title->titleType->text) ?
-                                 $data->title->titleType->text : null
+            'title' => isset($data->title->titleText->text)
+                ? trim(str_replace('"', ':', trim($data->title->titleText->text, '"')))
+                : null,
+            'originalTitle' => isset($data->title->originalTitleText->text)
+                ? trim(str_replace('"', ':', trim($data->title->originalTitleText->text, '"')))
+                : null,
+            'year' => $data->title->releaseYear->year ?? null,
+            'endYear' => $data->title->releaseYear->endYear ?? null,
+            'movietype' => $data->title->titleType->text ?? null
         );
         return $this->mainTitleYearMovietype;
     }
@@ -151,8 +155,12 @@ EOF;
     #---------------------------------------------------------------[ Runtime ]---
     /**
      * Retrieve all runtimes and their descriptions
-     * @note time is the length in minutes, country optionally exists for alternate cuts, annotations is an array of comments
+     * @note time: minutes, country: for alternate cuts, annotations: comments
      * @return array
+     *     [0] array
+     *          [time]          int|null 104
+     *          [annotations]   array
+     *          [country]       string|null
      */
     public function runtime(): array
     {
@@ -180,18 +188,18 @@ EOF;
             if (!isset($data->title)) {
                 return $this->runtimes;
             }
-            if (isset($data->title->runtimes->edges) &&
-                is_array($data->title->runtimes->edges) &&
-                count($data->title->runtimes->edges) > 0
-               )
-            {
+            if (
+                isset($data->title->runtimes->edges)
+                && is_array($data->title->runtimes->edges)
+                && count($data->title->runtimes->edges) > 0
+            ) {
                 foreach ($data->title->runtimes->edges as $edge) {
                     $attributes = array();
-                    if (isset($edge->node->attributes) &&
-                        is_array($edge->node->attributes) &&
-                        count($edge->node->attributes) > 0
-                       )
-                    {
+                    if (
+                        isset($edge->node->attributes)
+                        && is_array($edge->node->attributes)
+                        && count($edge->node->attributes) > 0
+                    ) {
                         foreach ($edge->node->attributes as $attribute) {
                             if (!empty($attribute->text)) {
                                 $attributes[] = $attribute->text;
@@ -199,11 +207,9 @@ EOF;
                         }
                     }
                     $this->runtimes[] = array(
-                        'time' => isset($edge->node->seconds) ?
-                                        $edge->node->seconds / 60 : null,
+                        'time' => isset($edge->node->seconds) ? $edge->node->seconds / 60 : null,
                         'annotations' => $attributes,
-                        'country' => isset($edge->node->country->text) ?
-                                           $edge->node->country->text : null
+                        'country' => $edge->node->country->text ?? null
                     );
                 }
             }
