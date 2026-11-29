@@ -221,6 +221,8 @@ EOF;
     /**
      * Get movie rating and votes
      * @return array
+     *     [rating] float|0
+     *     [votes]  int|0
      */
     public function ratingVotes(): array
     {
@@ -237,11 +239,9 @@ query RatingVotes(\$id: ID!) {
 EOF;
             $data = $this->graphql->query($query, "RatingVotes", ["id" => "tt$this->imdbID"]);
             $this->mainRatingVotes = array(
-                    'rating' => isset($data->title->ratingsSummary->aggregateRating) ?
-                                      $data->title->ratingsSummary->aggregateRating : 0,
-                    'votes' => isset($data->title->ratingsSummary->voteCount) ?
-                                     $data->title->ratingsSummary->voteCount : 0
-                );
+                'rating' => $data->title->ratingsSummary->aggregateRating ?? 0,
+                'votes' => $data->title->ratingsSummary->voteCount ?? 0
+            );
         }
         return $this->mainRatingVotes;
     }
@@ -250,6 +250,16 @@ EOF;
     /**
      * Get metacritic data like score and reviews
      * @return array
+     *     [url]            string|null
+     *     [score]          int|0
+     *     [reviewCount]    int|0
+     *     [reviews]        array
+     *          [0] array
+     *              [reviewer]  string|null
+     *              [score]     int|null
+     *              [quote]     string|null
+     *              [siteName]  string|null
+     *              [siteUrl]   string|null
      */
     public function metacritic(): array
     {
@@ -285,35 +295,27 @@ EOF;
                 return $this->mainMetacritics;
             }
             $reviews = array();
-            if (isset($data->title->metacritic->reviews->edges) &&
-                is_array($data->title->metacritic->reviews->edges) &&
-                count($data->title->metacritic->reviews->edges) > 0
-               )
-            {
+            if (
+                isset($data->title->metacritic->reviews->edges)
+                && is_array($data->title->metacritic->reviews->edges)
+                && count($data->title->metacritic->reviews->edges) > 0
+            ) {
                 foreach ($data->title->metacritic->reviews->edges as $edge) {
                     $reviews[] = array(
-                        'reviewer' => isset($edge->node->reviewer) ?
-                                            $edge->node->reviewer : null,
-                        'score' => isset($edge->node->score) ?
-                                         $edge->node->score : 0,
-                        'quote' => isset($edge->node->quote->value) ?
-                                         $edge->node->quote->value : null,
-                        'siteName' => isset($edge->node->site) ?
-                                            $edge->node->site : null,
-                        'siteUrl' => isset($edge->node->url) ?
-                                           $edge->node->url : null
+                        'reviewer' => $edge->node->reviewer ?? null,
+                        'score' => $edge->node->score ?? 0,
+                        'quote' => $edge->node->quote->value ?? null,
+                        'siteName' => $edge->node->site ?? null,
+                        'siteUrl' => $edge->node->url ?? null
                     );
                 }
             }
             $this->mainMetacritics = array(
-                    'url' => isset($data->title->metacritic->url) ?
-                                   $data->title->metacritic->url : null,
-                    'score' => isset($data->title->metacritic->metascore->score) ?
-                                     $data->title->metacritic->metascore->score : 0,
-                    'reviewCount' => isset($data->title->metacritic->metascore->reviewCount) ?
-                                           $data->title->metacritic->metascore->reviewCount : 0,
-                    'reviews' => $reviews
-                );
+                'url' => $data->title->metacritic->url ?? null,
+                'score' => $data->title->metacritic->metascore->score ?? 0,
+                'reviewCount' => $data->title->metacritic->metascore->reviewCount ?? 0,
+                'reviews' => $reviews
+            );
         }
         return $this->mainMetacritics;
     }
@@ -322,6 +324,9 @@ EOF;
     /**
      * Get movie popularity rank
      * @return array
+     *     [currentRank]        int|null
+     *     [changeDirection]    string|null
+     *     [difference]         int|null
      */
     public function rank(): array
     {
@@ -340,15 +345,14 @@ query Rank(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Rank", ["id" => "tt$this->imdbID"]);
-            if (!empty($data->title->meterRanking->currentRank)) {
-                $this->mainRank = array(
-                    'currentRank' => $data->title->meterRanking->currentRank,
-                    'changeDirection' => isset($data->title->meterRanking->rankChange->changeDirection) ?
-                                               $data->title->meterRanking->rankChange->changeDirection : null,
-                    'difference' => isset($data->title->meterRanking->rankChange->difference) ?
-                                          $data->title->meterRanking->rankChange->difference : null
-                );
+            if (!isset($data->title->meterRanking)) {
+                return $this->mainRank;
             }
+            $this->mainRank = array(
+                'currentRank' => $data->title->meterRanking->currentRank ?? null,
+                'changeDirection' => $data->title->meterRanking->rankChange->changeDirection ?? null,
+                'difference' => $data->title->meterRanking->rankChange->difference ?? null
+            );
         }
         return $this->mainRank;
     }
