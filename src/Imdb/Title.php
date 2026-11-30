@@ -653,6 +653,13 @@ EOF;
     /**
      * Get all release dates for this title
      * @return array
+     *     [0] array
+     *          [country]   string|null
+     *          [day]       int|null
+     *          [month]     int|null
+     *          [year]      int|null
+     *          [attributes] array
+     *              [0] string|null
      */
     public function releaseDate(): array
     {
@@ -669,32 +676,26 @@ attributes {
 }
 EOF;
             $data = $this->graphQlGetAll("ReleaseDates", "releaseDates", $query);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $attributes = array();
-                    if (isset($edge->node->attributes) &&
-                        is_array($edge->node->attributes) &&
-                        count($edge->node->attributes) > 0
-                       )
-                    {
-                        foreach ($edge->node->attributes as $attribute) {
-                            if (!empty($attribute->text)) {
-                                $attributes[] = $attribute->text;
-                            }
+            foreach ($data as $edge) {
+                $attributes = array();
+                if (
+                    isset($edge->node->attributes)
+                    && is_array($edge->node->attributes)
+                    && count($edge->node->attributes) > 0
+                ) {
+                    foreach ($edge->node->attributes as $attribute) {
+                        if (!empty($attribute->text)) {
+                            $attributes[] = $attribute->text;
                         }
                     }
-                    $this->releaseDates[] = array(
-                        'country' => isset($edge->node->country->text) ?
-                                           $edge->node->country->text : null,
-                        'day' => isset($edge->node->day) ?
-                                       $edge->node->day : null,
-                        'month' => isset($edge->node->month) ?
-                                         $edge->node->month : null,
-                        'year' => isset($edge->node->year) ?
-                                        $edge->node->year : null,
-                        'attributes' => $attributes
-                    );
                 }
+                $this->releaseDates[] = array(
+                    'country' => $edge->node->country->text ?? null,
+                    'day' => $edge->node->day ?? null,
+                    'month' => $edge->node->month ?? null,
+                    'year' => $edge->node->year ?? null,
+                    'attributes' => $attributes
+                );
             }
         }
         return $this->releaseDates;
@@ -703,9 +704,16 @@ EOF;
     #------------------------------------------------------------[ Movie AKA ]---
     /**
      * Get movie's alternative names
-     * @note The first item in the list will be the original title
+     * @note The first item in the list will always be the original title
      * @note Ordered Ascending by Country
      * @return array
+     *     [0] array
+     *          [title]         string|null First element is always orginal title of this title
+     *          [country]       string|null First element is always text: Original Title
+     *          [countryId]     string|null
+     *          [language]      string|null
+     *          [languageId]    string|null
+     *          [comment] array
      */
     public function alsoknow(): array
     {
@@ -729,45 +737,35 @@ EOF;
             if (empty($mainTitleYearMovietype)) {
                 $mainTitleYearMovietype = $this->titleYearMovietype();
             }
-            $originalTitle = $mainTitleYearMovietype['originalTitle'];
-            if (!empty($originalTitle)) {
-                $this->akas[] = array(
-                    'title' => $originalTitle,
-                    'country' => "(Original Title)",
-                    'countryId' => null,
-                    'language' => null,
-                    'languageId' => null,
-                    'comment' => array()
-                );
-            }
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $comments = array();
-                    if (isset($edge->node->attributes) &&
-                        is_array($edge->node->attributes) &&
-                        count($edge->node->attributes) > 0
-                       )
-                    {
-                        foreach ($edge->node->attributes as $attribute) {
-                            if (!empty($attribute->text)) {
-                                $comments[] = $attribute->text;
-                            }
+            $this->akas[] = array(
+                'title' => $mainTitleYearMovietype['originalTitle'] ?? null,
+                'country' => '(Original Title)',
+                'countryId' => null,
+                'language' => null,
+                'languageId' => null,
+                'comment' => null
+            );
+            foreach ($data as $edge) {
+                $comments = array();
+                if (
+                    isset($edge->node->attributes)
+                    && is_array($edge->node->attributes)
+                    && count($edge->node->attributes) > 0
+                ) {
+                    foreach ($edge->node->attributes as $attribute) {
+                        if (!empty($attribute->text)) {
+                            $comments[] = $attribute->text;
                         }
                     }
-                    $this->akas[] = array(
-                        'title' => isset($edge->node->text) ?
-                                         $edge->node->text : null,
-                        'country' => isset($edge->node->country->text) ?
-                                           ucwords($edge->node->country->text) : 'Unknown',
-                        'countryId' => isset($edge->node->country->id) ?
-                                             $edge->node->country->id : null,
-                        'language' => isset($edge->node->language->text) ?
-                                            ucwords($edge->node->language->text) : null,
-                        'languageId' => isset($edge->node->language->id) ?
-                                              $edge->node->language->id : null,
-                        'comment' => $comments
-                    );
                 }
+                $this->akas[] = array(
+                    'title' => $edge->node->text ?? null,
+                    'country' => isset($edge->node->country->text) ? ucwords($edge->node->country->text) : 'Unknown',
+                    'countryId' => $edge->node->country->id ?? null,
+                    'language' => isset($edge->node->language->text) ? ucwords($edge->node->language->text) : null,
+                    'languageId' => $edge->node->language->id ?? null,
+                    'comment' => $comments
+                );
             }
         }
         return $this->akas;
