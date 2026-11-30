@@ -1013,6 +1013,10 @@ EOF;
     /**
     * Get principalCredits for this title (limited to 3 items per category)
     * @return array
+     *     [Director] array
+     *          [0] array
+     *              [name]      string|null
+     *              [imdbid]    string|null
     */
     public function principalCredits(): array
     {
@@ -1037,38 +1041,31 @@ query PrincipalCredits(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "PrincipalCredits", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->creditsPrincipal;
-            }
-            if (isset($data->title->principalCredits) &&
-                is_array($data->title->principalCredits) &&
-                count($data->title->principalCredits) > 0
-               )
-            {
+            if (
+                isset($data->title->principalCredits)
+                && is_array($data->title->principalCredits)
+                && count($data->title->principalCredits) > 0
+            ) {
                 foreach ($data->title->principalCredits as $value){
-                    $category = 'Unknown';
-                    $credits = array();
-                    if (!empty($value->credits[0]->category->text)) {
-                        $category = $value->credits[0]->category->text;
-                        if ($category == "Actor" || $category == "Actress") {
-                            $category = "Star";
-                        }
+                    $category = $value->credits[0]->category->text ?? 'Unknown';
+                    if (
+                        $category == "Actor"
+                        || $category == "Actress"
+                    ) {
+                        $category = "Star";
                     }
-                    if (isset($value->credits) &&
-                        is_array($value->credits) &&
-                        count($value->credits) > 0
-                       )
-                    {
+                    $credits = array();
+                    if (
+                        isset($value->credits)
+                        && is_array($value->credits)
+                        && count($value->credits) > 0
+                    ) {
                         foreach ($value->credits as $credit) {
                             $credits[] = array(
-                                'name' => isset($credit->name->nameText->text) ?
-                                                $credit->name->nameText->text : null,
-                                'imdbid' => isset($credit->name->id) ?
-                                                  str_replace('nm', '', $credit->name->id) : null
+                                'name' => $credit->name->nameText->text ?? null,
+                                'imdbid' => isset($credit->name->id) ? str_replace('nm', '', $credit->name->id) : null
                             );
                         }
-                    } elseif ($category == 'Unknown') {
-                            continue;
                     }
                     $this->creditsPrincipal[$category] = $credits;
                 }
