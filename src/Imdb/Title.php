@@ -185,9 +185,6 @@ query Runtimes(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Runtimes", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->runtimes;
-            }
             if (
                 isset($data->title->runtimes->edges)
                 && is_array($data->title->runtimes->edges)
@@ -291,9 +288,6 @@ query Metacritic(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Metacritic", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title->metacritic)) {
-                return $this->mainMetacritics;
-            }
             $reviews = array();
             if (
                 isset($data->title->metacritic->reviews->edges)
@@ -345,9 +339,6 @@ query Rank(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Rank", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title->meterRanking)) {
-                return $this->mainRank;
-            }
             $this->mainRank = array(
                 'currentRank' => $data->title->meterRanking->currentRank ?? null,
                 'changeDirection' => $data->title->meterRanking->rankChange->changeDirection ?? null,
@@ -362,6 +353,10 @@ EOF;
      * Get movie frequently asked questions, it includes questions with and without answer
      * @param bool $spoil include spoilers or not
      * @return array
+     *     [0] array
+     *          [question]      string|null
+     *          [answer]        string|null
+     *          [isSpoiler]     bool
      */
     public function faq(bool $spoil = false): array
     {
@@ -377,16 +372,12 @@ answer {
 isSpoiler
 EOF;
             $data = $this->graphQlGetAll("Faq", "faqs", $query, $filter);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $this->faqs[] = array(
-                        'question' => isset($edge->node->question->plainText) ?
-                                            $edge->node->question->plainText : null,
-                        'answer' => isset($edge->node->answer->plainText) ?
-                                          $edge->node->answer->plainText : null,
-                        'isSpoiler' => $edge->node->isSpoiler
-                    );
-                }
+            foreach ($data as $edge) {
+                $this->faqs[] = array(
+                    'question' => $edge->node->question->plainText ?? null,
+                    'answer' => $edge->node->answer->plainText ?? null,
+                    'isSpoiler' => $edge->node->isSpoiler ?? false
+                );
             }
         }
         return $this->faqs;
@@ -428,14 +419,11 @@ query Recommendations(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Recommendations", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->recommendations;
-            }
-            if (isset($data->title->moreLikeThisTitles->edges) &&
-                is_array($data->title->moreLikeThisTitles->edges) &&
-                count($data->title->moreLikeThisTitles->edges) > 0
-               )
-            {
+            if (
+                isset($data->title->moreLikeThisTitles->edges)
+                && is_array($data->title->moreLikeThisTitles->edges)
+                && count($data->title->moreLikeThisTitles->edges) > 0
+            ) {
                 foreach ($data->title->moreLikeThisTitles->edges as $edge) {
                     $thumb = null;
                     if (!empty($edge->node->primaryImage->url)) {
@@ -444,19 +432,20 @@ EOF;
                         $newImageWidth = $this->config->recommendationThumbnailWidth;
                         $newImageHeight = $this->config->recommendationThumbnailHeight;
                         $img = str_replace('.jpg', '', $edge->node->primaryImage->url);
-                        $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $newImageWidth, $newImageHeight);
+                        $parameter = $this->imageFunctions->resultParameter(
+                            $fullImageWidth,
+                            $fullImageHeight,
+                            $newImageWidth,
+                            $newImageHeight
+                        );
                         $thumb = $img . $parameter;
                     }
                     $this->recommendations[] = array(
-                        'title' => isset($edge->node->titleText->text) ?
-                                         $edge->node->titleText->text : null,
-                        'imdbid' => isset($edge->node->id) ?
-                                          str_replace('tt', '', $edge->node->id) : null,
-                        'rating' => isset($edge->node->ratingsSummary->aggregateRating) ?
-                                          $edge->node->ratingsSummary->aggregateRating : null,
+                        'title' => $edge->node->titleText->text ?? null,
+                        'imdbid' => isset($edge->node->id) ? str_replace('tt', '', $edge->node->id) : null,
+                        'rating' => $edge->node->ratingsSummary->aggregateRating ?? null,
                         'img' => $thumb,
-                        'year' => isset($edge->node->releaseYear->year) ?
-                                        $edge->node->releaseYear->year : null
+                        'year' => $edge->node->releaseYear->year ?? null
                     );
                 }
             }
