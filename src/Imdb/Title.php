@@ -387,6 +387,12 @@ EOF;
     /**
      * Get recommended/more like this movies
      * @return array
+     *     [0] array
+     *          [title]     string|null
+     *          [imdbid]    string|null
+     *          [rating]    float|0
+     *          [img]       string|null
+     *          [year]      int|null
      */
     public function recommendation(): array
     {
@@ -457,6 +463,9 @@ EOF;
     /**
      * Get all spoken languages spoken in this title
      * @return array
+     *     [0] array
+     *          [id]    string|null
+     *          [text]  string|null
      */
     public function language(): array
     {
@@ -474,20 +483,16 @@ query Languages(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Languages", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->languages;
-            }
-            if (isset($data->title->spokenLanguages->spokenLanguages) &&
-                is_array($data->title->spokenLanguages->spokenLanguages) &&
-                count($data->title->spokenLanguages->spokenLanguages) > 0
-               )
-            {
+            if (
+                isset($data->title->spokenLanguages->spokenLanguages)
+                && is_array($data->title->spokenLanguages->spokenLanguages)
+                && count($data->title->spokenLanguages->spokenLanguages) > 0
+            ) {
                 foreach ($data->title->spokenLanguages->spokenLanguages as $language) {
                     if (!empty($language->text)) {
                         $this->languages[] = array(
-                            'id' => isset($language->id) ?
-                                          $language->id : null,
-                            'text' => $language->text
+                            'id' => $language->id ?? null,
+                            'text' => $language->text ?? null
                         );
                     }
                 }
@@ -500,6 +505,11 @@ EOF;
     /**
      * Get all genres the movie is registered for
      * @return array
+     *     [0] array
+     *          [mainGenre] string|null
+     *          [subGenre] array
+     *              [0] string|null
+     *              [1] string|null
      */
     public function genre(): array
     {
@@ -525,21 +535,18 @@ query Genres(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Genres", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->genres;
-            }
-            if (isset($data->title->titleGenres->genres) &&
-                is_array($data->title->titleGenres->genres) &&
-                count($data->title->titleGenres->genres) > 0
-               )
-            {
+            if (
+                isset($data->title->titleGenres->genres)
+                && is_array($data->title->titleGenres->genres)
+                && count($data->title->titleGenres->genres) > 0
+            ) {
                 foreach ($data->title->titleGenres->genres as $edge) {
                     $subGenres = array();
-                    if (isset($edge->subGenres) &&
-                        is_array($edge->subGenres) &&
-                        count($edge->subGenres) > 0
-                       )
-                    {
+                    if (
+                        isset($edge->subGenres)
+                        && is_array($edge->subGenres)
+                        && count($edge->subGenres) > 0
+                    ) {
                         foreach ($edge->subGenres as $subGenre) {
                             if (!empty($subGenre->keyword->text->text)) {
                                 $subGenres[] = ucwords($subGenre->keyword->text->text);
@@ -547,8 +554,7 @@ EOF;
                         }
                     }
                     $this->genres[] = array(
-                        'mainGenre' => isset($edge->genre->text) ?
-                                             $edge->genre->text : null,
+                        'mainGenre' => $edge->genre->text ?? null,
                         'subGenre' => $subGenres
                     );
                 }
@@ -605,6 +611,9 @@ EOF;
     /**
      * Get country of origin
      * @return array
+     *     [0] array
+     *          [id]    string|null
+     *          [text]  string|null
      */
     public function country(): array
     {
@@ -622,20 +631,16 @@ query Countries(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Countries", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->countries;
-            }
-            if (isset($data->title->countriesOfOrigin->countries) &&
-                is_array($data->title->countriesOfOrigin->countries) &&
-                count($data->title->countriesOfOrigin->countries) > 0
-               )
-            {
+            if (
+                isset($data->title->countriesOfOrigin->countries)
+                && is_array($data->title->countriesOfOrigin->countries)
+                && count($data->title->countriesOfOrigin->countries) > 0
+            ) {
                 foreach ($data->title->countriesOfOrigin->countries as $country) {
                     if (!empty($country->text)) {
                         $this->countries[] = array(
-                            'id' => isset($country->id) ?
-                                          $country->id : null,
-                            'text' => $country->text
+                            'id' => $country->id ?? null,
+                            'text' => $country->text ?? null
                         );
                     }
                 }
