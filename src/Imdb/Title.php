@@ -775,6 +775,10 @@ EOF;
     /**
      * Get the MPAA rating / Parental Guidance / Age rating for this title by country
      * @return array
+     *     [0] array
+     *          [country]   string|null
+     *          [rating]    string|null
+     *          [comment]   array
      */
     public function mpaa(): array
     {
@@ -789,28 +793,24 @@ attributes {
 }
 EOF;
             $data = $this->graphQlGetAll("Mpaa", "certificates", $query);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $comments = array();
-                    if (isset($edge->node->attributes) &&
-                        is_array($edge->node->attributes) &&
-                        count($edge->node->attributes) > 0
-                    )
-                    {
-                        foreach ($edge->node->attributes as $attribute) {
-                            if (!empty($attribute->text)) {
-                                $comments[] = $attribute->text;
-                            }
+            foreach ($data as $edge) {
+                $comments = array();
+                if (
+                    isset($edge->node->attributes)
+                    && is_array($edge->node->attributes)
+                    && count($edge->node->attributes) > 0
+                ) {
+                    foreach ($edge->node->attributes as $attribute) {
+                        if (!empty($attribute->text)) {
+                            $comments[] = $attribute->text;
                         }
                     }
-                    $this->mpaas[] = array(
-                        'country' => isset($edge->node->country->text) ?
-                                           $edge->node->country->text : null,
-                        'rating' => isset($edge->node->rating) ?
-                                          $edge->node->rating : null,
-                        'comment' => $comments
-                    );
                 }
+                $this->mpaas[] = array(
+                    'country' => $edge->node->country->text ?? null,
+                    'rating' => $edge->node->rating ?? null,
+                    'comment' => $comments
+                );
             }
         }
         return $this->mpaas;
