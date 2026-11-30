@@ -896,7 +896,7 @@ EOF;
     #----------------------------------------------[ Top250 ]---
     /**
      * Find the position of a movie or tv show in the top 250
-     * @return int
+     * @return int (returns 0 if not in top250)
      */
     public function top250(): int
     {
@@ -913,10 +913,11 @@ query TopRated(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "TopRated", ["id" => "tt$this->imdbID"]);
-            if (!empty($data->title->ratingsSummary->topRanking->rank)) {
-                if ($data->title->ratingsSummary->topRanking->rank <= 250) {
-                    $this->mainTop250 = (int) $data->title->ratingsSummary->topRanking->rank;
-                }
+            if (
+                !empty($data->title->ratingsSummary->topRanking->rank)
+                && $data->title->ratingsSummary->topRanking->rank <= 250
+            ) {
+                $this->mainTop250 = (int) $data->title->ratingsSummary->topRanking->rank;
             }
         }
         return $this->mainTop250;
@@ -927,6 +928,9 @@ EOF;
      * Get movie plots
      * @param bool $spoil true: spoilers are also included, default: false.
      * @return array
+     *     [0] array
+     *          [plot]      string|null
+     *          [author]    string|null
      */
     public function plot(bool $spoil = false): array
     {
@@ -949,20 +953,16 @@ query Plots(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Plots", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->plot;
-            }
-            if (isset($data->title->plots->edges) &&
-                is_array($data->title->plots->edges) &&
-                count($data->title->plots->edges) > 0
-               )
-            {
+            if (
+                isset($data->title->plots->edges)
+                && is_array($data->title->plots->edges)
+                && count($data->title->plots->edges) > 0
+            ) {
                 foreach ($data->title->plots->edges as $edge) {
                     if (!empty($edge->node->plotText->plainText)) {
                         $this->plot[] = array(
-                            'plot' => $edge->node->plotText->plainText,
-                            'author' => isset($edge->node->author) ?
-                                              $edge->node->author : null
+                            'plot' => $edge->node->plotText->plainText ?? null,
+                            'author' => $edge->node->author ?? null
                         );
                     }
                 }
@@ -975,6 +975,7 @@ EOF;
     /**
      * Get all available taglines for the movie
      * @return array
+     *      [0] string
      */
     public function tagline(): array
     {
@@ -993,14 +994,11 @@ query Taglines(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Taglines", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->taglines;
-            }
-            if (isset($data->title->taglines->edges) &&
-                is_array($data->title->taglines->edges) &&
-                count($data->title->taglines->edges) > 0
-               )
-            {
+            if (
+                isset($data->title->taglines->edges)
+                && is_array($data->title->taglines->edges)
+                && count($data->title->taglines->edges) > 0
+            ) {
                 foreach ($data->title->taglines->edges as $edge) {
                     if (!empty($edge->node->text)) {
                         $this->taglines[] = $edge->node->text;
