@@ -821,22 +821,18 @@ EOF;
      * Info for parents like Violence, Drugs. Alcohol etc
      * @param bool $spoil if true spoilers are also included
      * @return array
-     *      [nudity]  Array()
-     *          [severity]            (string) None (like mild,severe,none etc)
-     *          [severityVotedFor]    (int) 34 (how many people voted for this severity)
-     *          [totalSeverityVotes]  (int) 64 (total amount of voters)
-     *          [guideItems]  Array()
-     *              [0]  Array()
-     *                  [isSpoiler]  (bool) (indicates if entry is a spoiler or not)
-     *                  [guideText]  (string) A couple in swimwear are seen lying in a sexualised pose together
+     *      [nudity] array
+     *          [severity]              string|null
+     *          [severityVotedFor]      int|null
+     *          [totalSeverityVotes]    int|null
+     *          [guideItems] array
+     *              [0] array
+     *                  [isSpoiler]     bool
+     *                  [guideText]     string
      */
     public function parentsGuide(bool $spoil = false): array
     {
-        $filter = '';
-        if ($spoil === false) {
-            $filter = '(filter: {spoilers: EXCLUDE_SPOILERS})';
-        }
-
+        $filter = $spoil === false ? '(filter: {spoilers: EXCLUDE_SPOILERS})' : '';
         $query = <<<EOF
 query ParentsGuide (\$id: ID!) {
   title(id: \$id) {
@@ -866,36 +862,30 @@ query ParentsGuide (\$id: ID!) {
 }
 EOF;
         $data = $this->graphql->query($query, "ParentsGuide", ["id" => "tt$this->imdbID"]);
-        if (!isset($data->title)) {
-            return $this->parentsGuide;
-        }
-        if (isset($data->title->parentsGuide->categories) &&
-            is_array($data->title->parentsGuide->categories) &&
-            count($data->title->parentsGuide->categories) > 0
-           )
-        {
+        if (
+            isset($data->title->parentsGuide->categories)
+            && is_array($data->title->parentsGuide->categories)
+            && count($data->title->parentsGuide->categories) > 0
+        ) {
             foreach ($data->title->parentsGuide->categories as $category) {
                 $guideItems = array();
-                if (isset($category->guideItems->edges) &&
-                    is_array($category->guideItems->edges) &&
-                    count($category->guideItems->edges) > 0
-                   )
-                {
+                if (
+                    isset($category->guideItems->edges)
+                    && is_array($category->guideItems->edges)
+                    && count($category->guideItems->edges) > 0
+                ) {
                     foreach ($category->guideItems->edges as $edge) {
                         $guideItems[] = array(
-                            'isSpoiler' => $edge->node->isSpoiler,
-                            'guideText' => isset($edge->node->text->plainText) ?
-                                                 $edge->node->text->plainText : null
+                            'isSpoiler' => $edge->node->isSpoiler ?? false,
+                            'guideText' => $edge->node->text->plainText ?? null
                         );
                     }
                 }
-                $this->parentsGuide[strtolower($category->category->id)] = array(
-                    'severity' => isset($category->severity->text) ?
-                                        $category->severity->text : null,
-                    'severityVotedFor' => isset($category->severity->votedFor) ?
-                                                $category->severity->votedFor : null,
-                    'totalSeverityVotes' => isset($category->totalSeverityVotes) ?
-                                                  $category->totalSeverityVotes : null,
+                $categoryId = isset($category->category->id) ? strtolower($category->category->id) : 'unknown';
+                $this->parentsGuide[$categoryId] = array(
+                    'severity' => $category->severity->text ?? null,
+                    'severityVotedFor' => $category->severity->votedFor ?? null,
+                    'totalSeverityVotes' => $category->totalSeverityVotes ?? null,
                     'guideItems' => $guideItems
                 );
             }
