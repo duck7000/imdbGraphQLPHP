@@ -1420,6 +1420,7 @@ EOF;
     /**
      * Get the Crazy Credits of this title
      * @return array
+     *      [0] string
      */
     public function crazyCredit(): array
     {
@@ -1430,11 +1431,9 @@ text {
 }
 EOF;
             $data = $this->graphQlGetAll("CrazyCredits", "crazyCredits", $query);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    if (!empty($edge->node->text->plainText)) {
-                        $this->crazyCredits[] = preg_replace('/\s\s+/', ' ', $edge->node->text->plainText);
-                    }
+            foreach ($data as $edge) {
+                if (!empty($edge->node->text->plainText)) {
+                    $this->crazyCredits[] = preg_replace('/\s\s+/', ' ', $edge->node->text->plainText);
                 }
             }
         }
@@ -1446,7 +1445,7 @@ EOF;
      * Get the tv show episodes of this title
      * @version The array keys reflects the real season and episodenumber! Episodes can start at 0 (pilot episode)
      * @param bool $thumb true: thumbnail (cropped from center 224x126), false: large (max width 1000 pixels)
-     * @param int $yearbased 0: season based, 1: year based
+     * @param bool $yearbased episodes, true: by year, false: by season, default: false
      * @return array
      *   [1] array()        //can be seasonnumber, year or -1 (Unknown)
      *       [1] array()          //can be episodenumber or -1 (Unknown)
@@ -1461,7 +1460,7 @@ EOF;
      *          [episode]  string //can be episodenumber or -1 (Unknown)
      *          [imgUrl]   string
      */
-    public function episode(bool $thumb = true, int $yearbased = 0): array
+    public function episode(bool $thumb = true, bool $yearbased = false): array
     {
         if (empty($this->seasonEpisodes)) {
             // Check if season or year based
@@ -3643,10 +3642,10 @@ EOF;
 
     #----------------------------------------------------------[ Helper for Episode() Season or year check ]---
     /** Check if TV Series season or year based is wanted by the user
-     * @param int $yearbased 0: year based, 1: season based
+     * @param bool $yearbased episodes, true: by year, false: by season
      * @return array|false
      */
-    private function seasonYearCheck(int $yearbased): array|false
+    private function seasonYearCheck(bool $yearbased): array|false
     {
         $querySeasons = <<<EOF
 query Seasons(\$id: ID!) {
@@ -3672,9 +3671,7 @@ query Seasons(\$id: ID!) {
 EOF;
         $seasonsData = $this->graphql->query($querySeasons, "Seasons", ["id" => "tt$this->imdbID"]);
         if (!empty($seasonsData->title->episodes)) {
-            $bySeason = count($seasonsData->title->episodes->displayableSeasons->edges);
-            $byYear = count($seasonsData->title->episodes->displayableYears->edges);
-            if ($yearbased == 0) {
+            if ($yearbased === false) {
                 $data = $seasonsData->title->episodes->displayableSeasons->edges;
             } else {
                 $data = $seasonsData->title->episodes->displayableYears->edges;
