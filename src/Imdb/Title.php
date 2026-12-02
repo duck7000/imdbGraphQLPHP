@@ -1556,9 +1556,10 @@ query IsOngoing(\$id: ID!) {
 }
 EOF;
         $data = $this->graphql->query($query, "IsOngoing", ["id" => "tt$this->imdbID"]);
-        if (isset($data->title->episodes->isOngoing) &&
-            is_bool($data->title->episodes->isOngoing))
-        {
+        if (
+            isset($data->title->episodes->isOngoing)
+            && is_bool($data->title->episodes->isOngoing)
+        ) {
             $this->isOngoing = $data->title->episodes->isOngoing;
         }
         return $this->isOngoing;
@@ -1586,22 +1587,18 @@ displayableArticle {
 isSpoiler
 EOF;
             $data = $this->graphQlGetAll("Goofs", "goofs", $query, $filter);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    // category Id
-                    $catId = !empty($edge->node->category->id) ?
-                                    $edge->node->category->id : "unknown";
-                    $catIdSplit = explode('_', $catId);
-                    $categoryId = '';
-                    foreach ($catIdSplit as $catIdKey => $catIdItem) {
-                        $categoryId .= ucwords($catIdItem);
-                    }
-                    $categoryId = lcfirst($categoryId);
-                    $this->goofs[$categoryId][] = array(
-                        'content' => $edge->node->displayableArticle->body->plainText ?? null,
-                        'isSpoiler' => $edge->node->isSpoiler
-                    );
+            foreach ($data as $edge) {
+                $catId = $edge->node->category->id ?? "unknown";
+                $catIdSplit = explode('_', $catId);
+                $categoryId = '';
+                foreach ($catIdSplit as $catIdKey => $catIdItem) {
+                    $categoryId .= ucwords($catIdItem);
                 }
+                $categoryId = lcfirst($categoryId);
+                $this->goofs[$categoryId][] = array(
+                    'content' => $edge->node->displayableArticle->body->plainText ?? null,
+                    'isSpoiler' => $edge->node->isSpoiler ?? false
+                );
             }
         }
         return $this->goofs;
