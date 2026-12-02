@@ -1570,6 +1570,10 @@ EOF;
      * Get the goofs of this title
      * @param bool $spoil true: spoilers are also included
      * @return array
+     *      [factualError] array
+     *          [0] array
+     *              [content] string|null
+     *              [isSpoiler] bool|false
      */
     public function goof(bool $spoil = false): array
     {
