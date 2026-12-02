@@ -1468,7 +1468,10 @@ EOF;
             if ($seasonsData === false) {
                 return $this->seasonEpisodes;
             }
-            if (is_array($seasonsData) && count($seasonsData) > 0) {
+            if (
+                is_array($seasonsData)
+                && count($seasonsData) > 0
+            ) {
                 foreach ($seasonsData as $seasonsDataEdge) {
                     if (empty($seasonsDataEdge->node->text)) {
                         return $this->seasonEpisodes;
@@ -1483,12 +1486,9 @@ EOF;
                     $episodes = array();
                     foreach ($episodesData as $edge) {
                         $dateParts = array(
-                            'day' => isset($edge->node->releaseDate->day) ?
-                                           $edge->node->releaseDate->day : null,
-                            'month' => isset($edge->node->releaseDate->month) ?
-                                             $edge->node->releaseDate->month : null,
-                            'year' => isset($edge->node->releaseDate->year) ?
-                                            $edge->node->releaseDate->year : null
+                            'day' => $edge->node->releaseDate->day ?? null,
+                            'month' => $edge->node->releaseDate->month ?? null,
+                            'year' => $edge->node->releaseDate->year ?? null
                         );
                         $airDate = $this->buildDateString($dateParts);
                         $epNumber = null;
@@ -1502,26 +1502,28 @@ EOF;
                         $imgUrl = null;
                         if (!empty($edge->node->primaryImage->url)) {
                             $img = str_replace('.jpg', '', $edge->node->primaryImage->url);
-                            if ($thumb == true) {
+                            if ($thumb === true) {
                                 $fullImageWidth = $edge->node->primaryImage->width;
                                 $fullImageHeight = $edge->node->primaryImage->height;
                                 $newImageWidth = $this->config->episodeThumbnailWidth;
                                 $newImageHeight = $this->config->episodeThumbnailHeight;
-                                $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $newImageWidth, $newImageHeight);
+                                $parameter = $this->imageFunctions->resultParameter(
+                                    $fullImageWidth,
+                                    $fullImageHeight,
+                                    $newImageWidth,
+                                    $newImageHeight
+                                );
                                 $imgUrl = $img . $parameter;
                             } else {
                                 $imgUrl = $img . 'QL100_SX1000_.jpg';
                             }
                         }
                         $episode = array(
-                                'imdbid' => isset($edge->node->id) ?
-                                                  str_replace('tt', '', $edge->node->id) : null,
-                                'title' => isset($edge->node->titleText->text) ?
-                                                 $edge->node->titleText->text : null,
+                                'imdbid' => isset($edge->node->id) ? str_replace('tt', '', $edge->node->id) : null,
+                                'title' => $edge->node->titleText->text ?? null,
                                 'airdate' => $airDate,
                                 'airdateParts' => $dateParts,
-                                'plot' => isset($edge->node->plot->plotText->plainText) ?
-                                                $edge->node->plot->plotText->plainText : null,
+                                'plot' => $edge->node->plot->plotText->plainText ?? null,
                                 'season' => $seasonYear,
                                 'episode' => $epNumber,
                                 'imgUrl' => $imgUrl
