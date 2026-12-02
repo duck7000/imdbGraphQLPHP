@@ -1443,22 +1443,23 @@ EOF;
     #--------------------------------------------------------[ Episodes ]---
     /**
      * Get the tv show episodes of this title
-     * @version The array keys reflects the real season and episodenumber! Episodes can start at 0 (pilot episode)
+     * @note The array keys reflects the real season and episodenumber! Episodes can start at 0 (pilot episode)
      * @param bool $thumb true: thumbnail (cropped from center 224x126), false: large (max width 1000 pixels)
      * @param bool $yearbased episodes, true: by year, false: by season, default: false
      * @return array
-     *   [1] array()        //can be seasonnumber, year or -1 (Unknown)
-     *       [1] array()          //can be episodenumber or -1 (Unknown)
-     *          [imdbid]        string 1495166
-     *          [title]         string Pilot
-     *          [airdate]       string 7 jun. 2010
-     *          [airdateParts]  array()
-     *              [day]    int 7
-     *              [month]  int 6
-     *              [year]   int 2010
-     *          [plot]     string
-     *          [episode]  string //can be episodenumber or -1 (Unknown)
-     *          [imgUrl]   string
+     *      [1] array        can be seasonnumber, year or -1 (Unknown)
+     *          [1] array          can be episodenumber or -1 (Unknown)
+     *              [imdbid]        string|null
+     *              [title]         string|null
+     *              [airdate]       string (e.g. 7 jun. 2010)
+     *              [airdateParts]  array
+     *                  [day]    int|null
+     *                  [month]  int|null
+     *                  [year]   int|null
+     *              [plot]     string|null
+     *              [season]   string can be seasonnumber, year or -1 (Unknown)
+     *              [episode]  string can be episodenumber or -1 (Unknown)
+     *              [imgUrl]   string|null
      */
     public function episode(bool $thumb = true, bool $yearbased = false): array
     {
