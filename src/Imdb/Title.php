@@ -1204,126 +1204,216 @@ EOF;
     /**
      * Get the cinematographers of this title
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function cinematographer(): array
     {
-        if (!empty($this->creditsCinematographer)) {
-            return $this->creditsCinematographer;
+        if (empty($this->creditsCinematographer)) {
+            $this->creditsCinematographer = $this->creditHelper("cinematographer");
         }
-        $cinematographerData = $this->creditHelper("cinematographer");
-        return $this->creditsCinematographer = $cinematographerData;
+        return $this->creditsCinematographer;
     }
 
     #---------------------------------------------------------------[ Writers ]---
     /**
      * Get the writers of this title
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function writer(): array
     {
-        if (!empty($this->creditsWriter)) {
-            return $this->creditsWriter;
+        if (empty($this->creditsWriter)) {
+            $this->creditsWriter = $this->creditHelper("writer");
         }
-        $writerData = $this->creditHelper("writer");
-        return $this->creditsWriter = $writerData;
+        return $this->creditsWriter;
     }
 
     #-------------------------------------------------------------[ Producers ]---
     /**
      * Get the producers credits of this title
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function producer(): array
     {
-        if (!empty($this->creditsProducer)) {
-            return $this->creditsProducer;
+        if (empty($this->creditsProducer)) {
+            $this->creditsProducer = $this->creditHelper("producer");
         }
-        $producerData = $this->creditHelper("producer");
-        return $this->creditsProducer = $producerData;
+        return $this->creditsProducer;
     }
 
     #-------------------------------------------------------------[ Composers ]---
     /**
      * Get the composers ("Original Music by...") of this title
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function composer(): array
     {
-        if (!empty($this->creditsComposer)) {
-            return $this->creditsComposer;
+        if (empty($this->creditsComposer)) {
+            $this->creditsComposer = $this->creditHelper("composer");
         }
-        $composerData = $this->creditHelper("composer");
-        return $this->creditsComposer = $composerData;
+        return $this->creditsComposer;
     }
     
     #-------------------------------------------------------------[ Stunts ]---
     /**
      * Get the stunts credits of this title
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function stunts(): array
     {
-        if (!empty($this->creditsStunts)) {
-            return $this->creditsStunts;
+        if (empty($this->creditsStunts)) {
+            $this->creditsStunts = $this->creditHelper("stunts");
         }
-        $stuntsData = $this->creditHelper("stunts");
-        return $this->creditsStunts = $stuntsData;
+        return $this->creditsStunts;
     }
     
     #-------------------------------------------------------------[ Thanks ]---
     /**
      * Get the thanks credits of this title
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function thanks(): array
     {
-        if (!empty($this->creditsThanks)) {
-            return $this->creditsThanks;
+        if (empty($this->creditsThanks)) {
+            $this->creditsThanks = $this->creditHelper("thanks");
         }
-        $thanksData = $this->creditHelper("thanks");
-        return $this->creditsThanks = $thanksData;
+        return $this->creditsThanks;
     }
     
     #-------------------------------------------------------------[ Visual Effects ]---
     /**
      * Get the Visual Effects credits of this title
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function visualEffects(): array
     {
-        if (!empty($this->creditsVisualEffects)) {
-            return $this->creditsVisualEffects;
+        if (empty($this->creditsVisualEffects)) {
+            $this->creditsVisualEffects = $this->creditHelper("visual_effects");
         }
-        $visualEffectsData = $this->creditHelper("visual_effects");
-        return $this->creditsVisualEffects = $visualEffectsData;
+        return $this->creditsVisualEffects;
     }
     
     #-------------------------------------------------------------[ Special Effects ]---
     /**
      * Get the Special Effects credits of this title
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function specialEffects(): array
     {
-        if (!empty($this->creditsSpecialEffects)) {
-            return $this->creditsSpecialEffects;
+        if (empty($this->creditsSpecialEffects)) {
+            $this->creditsSpecialEffects = $this->creditHelper("special_effects");
         }
-        $specialEffectsData = $this->creditHelper("special_effects");
-        return $this->creditsSpecialEffects = $specialEffectsData;
+        return $this->creditsSpecialEffects;
     }
 
     #-------------------------------------------------------------[ voice actor credits ]---
     /**
      * Get the voice actor credits of this title
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function voiceActor(): array
     {
-        if (!empty($this->creditsVoiceActor)) {
-            return $this->creditsVoiceActor;
+        if (empty($this->creditsVoiceActor)) {
+            $this->creditsVoiceActor = $this->creditHelper("miscellaneous", "voice actor");
         }
-        $voiceActorData = $this->creditHelper("miscellaneous", "voice actor");
-        return $this->creditsVoiceActor = $voiceActorData;
+        return $this->creditsVoiceActor;
     }
 
     #----------------------------------------------------[ CrazyCredits ]---
