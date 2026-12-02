@@ -1180,6 +1180,17 @@ EOF;
     /**
      * Get the directors of this movie
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function director(): array
     {
@@ -3391,6 +3402,17 @@ EOF;
      * @param string $crewCategory like director, composer etc
      * @param string $aditionalType filter type for miscelleanous credits, only "voice actor" is supported
      * @return array
+     *      [0] => Array
+     *          [imdb]                  string|null
+     *          [name]                  string|null
+     *          [jobs]                  array
+     *          [attributes]            array
+     *          [episode]               array
+     *              [total]     int|null
+     *              [year]      int|null
+     *              [endYear]   int|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     private function creditHelper(string $crewCategory, string $aditionalType = ''): array
     {
