@@ -1612,6 +1612,8 @@ EOF;
     /**
      * Get the quotes of this title
      * @return array
+     *      [0] array
+     *          [0] string
      */
     public function quote(): array
     {
@@ -1624,14 +1626,12 @@ displayableArticle {
 }
 EOF;
             $data = $this->graphQlGetAll("Quotes", "quotes", $query);
-            if (count($data) > 0) {
-                foreach ($data as $key => $edge) {
-                    if (!empty($edge->node->displayableArticle->body->plaidHtml)) {
-                        $quoteParts = explode("<li>", $edge->node->displayableArticle->body->plaidHtml);
-                        foreach ($quoteParts as $quoteItem) {
-                            if (!empty(trim(strip_tags($quoteItem)))) {
-                                $this->quotes[$key][] = trim(strip_tags($quoteItem));
-                            }
+            foreach ($data as $key => $edge) {
+                if (!empty($edge->node->displayableArticle->body->plaidHtml)) {
+                    $quoteParts = explode("<li>", $edge->node->displayableArticle->body->plaidHtml);
+                    foreach ($quoteParts as $quoteItem) {
+                        if (!empty(trim(strip_tags($quoteItem)))) {
+                            $this->quotes[$key][] = trim(strip_tags($quoteItem));
                         }
                     }
                 }
@@ -1645,6 +1645,12 @@ EOF;
      * Get the trivia of this title
      * @param bool $spoil true: spoilers are also included
      * @return array
+     *      [uncategorized] array
+     *          [0] array
+     *              [content]       string|null
+     *              [names]         array
+     *              [trademark]     string|null
+     *              [isSpoiler]     bool|false
      */
     public function trivia(bool $spoil = false): array
     {
@@ -1671,40 +1677,36 @@ relatedNames {
 }
 EOF;
             $data = $this->graphQlGetAll("Trivia", "trivia", $query, $filter);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $names = array();
-                    if (isset($edge->node->relatedNames) &&
-                        is_array($edge->node->relatedNames) &&
-                        count($edge->node->relatedNames) > 0
-                       )
-                    {
-                        foreach ($edge->node->relatedNames as $name) {
-                            $names[] = array(
-                                'name' => isset($name->nameText->text) ?
-                                                $name->nameText->text : null,
-                                'id' => isset($name->id) ?
-                                              str_replace('nm', '', $name->id) : null
-                            );
-                        }
+            foreach ($data as $edge) {
+                $names = array();
+                if (
+                    isset($edge->node->relatedNames)
+                    && is_array($edge->node->relatedNames)
+                    && count($edge->node->relatedNames) > 0
+                ) {
+                    foreach ($edge->node->relatedNames as $name) {
+                        $names[] = array(
+                            'name' => $name->nameText->text ?? null,
+                            'id' => isset($name->id) ? str_replace('nm', '', $name->id) : null
+                        );
                     }
-                    // category Id
-                    $catId = !empty($edge->node->category->id) ?
-                                    $edge->node->category->id : "unknown";
-                    $catIdSplit = explode('-', $catId);
-                    $categoryId = '';
-                    foreach ($catIdSplit as $catIdKey => $catIdItem) {
-                        $categoryId .= ucwords($catIdItem);
-                    }
-                    $categoryId = lcfirst($categoryId);
-                    $this->trivias[$categoryId][] = array(
-                        'content' => isset($edge->node->displayableArticle->body->plainText) ?
-                                           preg_replace('/\s\s+/', ' ', $edge->node->displayableArticle->body->plainText) : null,
-                        'names' => $names,
-                        'trademark' => $edge->node->trademark->plainText ?? null,
-                        'isSpoiler' => $edge->node->isSpoiler ?? null
-                    );
                 }
+                // category Id
+                $catId = $edge->node->category->id ?? "unknown";
+                $catIdSplit = explode('-', $catId);
+                $categoryId = '';
+                foreach ($catIdSplit as $catIdKey => $catIdItem) {
+                    $categoryId .= ucwords($catIdItem);
+                }
+                $categoryId = lcfirst($categoryId);
+                $this->trivias[$categoryId][] = array(
+                    'content' => isset($edge->node->displayableArticle->body->plainText)
+                                    ? preg_replace('/\s\s+/', ' ', $edge->node->displayableArticle->body->plainText)
+                                    : null,
+                    'names' => $names,
+                    'trademark' => $edge->node->trademark->plainText ?? null,
+                    'isSpoiler' => $edge->node->isSpoiler ?? false
+                );
             }
         }
         return $this->trivias;
