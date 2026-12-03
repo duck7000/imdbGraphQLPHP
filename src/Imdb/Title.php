@@ -2121,6 +2121,10 @@ EOF;
     /**
      * Get Grosses, ranked by amount of this title
      * @return array
+     *     [0] array
+     *          [areatype]  string|null
+     *          [amount]    int|null
+     *          [currency]  string|null
      */
     public function gross(): array
     {
@@ -2145,24 +2149,17 @@ query RankedLifetimeGrosses(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "RankedLifetimeGrosses", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->grosses;
-            }
-            if (isset($data->title->rankedLifetimeGrosses->edges) &&
-                is_array($data->title->rankedLifetimeGrosses->edges) &&
-                count($data->title->rankedLifetimeGrosses->edges) > 0
-               )
-            {
+            if (
+                isset($data->title->rankedLifetimeGrosses->edges)
+                && is_array($data->title->rankedLifetimeGrosses->edges)
+                && count($data->title->rankedLifetimeGrosses->edges) > 0
+            ) {
                 foreach ($data->title->rankedLifetimeGrosses->edges as $edge) {
-                    if (!empty($edge->node->boxOfficeAreaType->text)) {
-                        $this->grosses[] = array(
-                            'areatype' => $edge->node->boxOfficeAreaType->text,
-                            'amount' => isset($edge->node->total->amount) ?
-                                              $edge->node->total->amount : null,
-                            'currency' => isset($edge->node->total->currency) ?
-                                                $edge->node->total->currency : null
-                        );
-                    }
+                    $this->grosses[] = array(
+                        'areatype' => $edge->node->boxOfficeAreaType->text ?? null,
+                        'amount' => edge->node->total->amount ?? null,
+                        'currency' => $edge->node->total->currency ?? null
+                    );
                 }
             }
         }
