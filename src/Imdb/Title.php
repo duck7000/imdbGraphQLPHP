@@ -2036,8 +2036,14 @@ EOF;
 
     #-------------------------------------------------------[ External sites ]---
     /**
-     * Get external website urls with info of this title, excluding external reviews.
+     * Get external website urls with info of this title, excluding external reviews
      * @return array
+     *     [misc] array
+     *          [0] array
+     *              [label]     string|null
+     *              [url]       string|null
+     *              [language]  array
+     *                  [0] string|null
      */
     public function extSites(): array
     {
@@ -2054,28 +2060,25 @@ externalLinkLanguages {
 EOF;
             $filter = ' filter: {excludeCategories: "review"}';
             $edges = $this->graphQlGetAll("ExternalSites", "externalLinks", $query, $filter);
-            if (count($edges) > 0) {
-                foreach ($edges as $edge) {
-                    $language = array();
-                    if (isset($edge->node->externalLinkLanguages) &&
-                        is_array($edge->node->externalLinkLanguages) &&
-                        count($edge->node->externalLinkLanguages) > 0
-                       )
-                    {
-                        foreach ($edge->node->externalLinkLanguages as $lang) {
-                            if (!empty($lang->text)) {
-                                $language[] = $lang->text;
-                            }
+            foreach ($edges as $edge) {
+                $language = array();
+                if (
+                    isset($edge->node->externalLinkLanguages)
+                    && is_array($edge->node->externalLinkLanguages)
+                    && count($edge->node->externalLinkLanguages) > 0
+                ) {
+                    foreach ($edge->node->externalLinkLanguages as $lang) {
+                        if (!empty($lang->text)) {
+                            $language[] = $lang->text;
                         }
                     }
-                    $this->externalSites[$edge->node->externalLinkCategory->id][] = array(
-                        'label' => isset($edge->node->label) ?
-                                         $edge->node->label : null,
-                        'url' => isset($edge->node->url) ?
-                                       $edge->node->url : null,
-                        'language' => $language
-                    );
                 }
+                $categoryId = $edge->node->externalLinkCategory->id ?? 'unknown';
+                $this->externalSites[$categoryId][] = array(
+                    'label' => $edge->node->label ?? null,
+                    'url' => $edge->node->url ?? null,
+                    'language' => $language
+                );
             }
         }
         return $this->externalSites;
@@ -2085,6 +2088,8 @@ EOF;
     /**
      * Get productionBudget of this title
      * @return array
+     *     [amount]     int|null
+     *     [currency]   string|null
      */
     public function budget(): array
     {
@@ -2102,14 +2107,10 @@ query ProductionBudget(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "ProductionBudget", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->productionBudget;
-            }
             if (!empty($data->title->productionBudget->budget->amount)) {
                 $this->productionBudget = array(
-                    'amount' => $data->title->productionBudget->budget->amount,
-                    'currency' => isset($data->title->productionBudget->budget->currency) ?
-                                        $data->title->productionBudget->budget->currency : null
+                    'amount' => $data->title->productionBudget->budget->amount ?? null,
+                    'currency' => $data->title->productionBudget->budget->currency ?? null
                 );
             }
         }
