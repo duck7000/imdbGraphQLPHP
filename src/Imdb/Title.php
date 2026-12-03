@@ -1893,7 +1893,7 @@ EOF;
      *          [country]       string|null
      *          [attribute]     array
      *              [0] string|null
-     *          year]           int|null
+     *          [year]           int|null
      */
     public function prodCompany(): array
     {
@@ -1913,7 +1913,7 @@ EOF;
      *          [country]       string|null
      *          [attribute]     array
      *              [0] string|null
-     *          year]           int|null
+     *          [year]           int|null
      */
     public function distCompany(): array
     {
@@ -1933,7 +1933,7 @@ EOF;
      *          [country]       string|null
      *          [attribute]     array
      *              [0] string|null
-     *          year]           int|null
+     *          [year]           int|null
      */
     public function specialCompany(): array
     {
@@ -1953,7 +1953,7 @@ EOF;
      *          [country]       string|null
      *          [attribute]     array
      *              [0] string|null
-     *          year]           int|null
+     *          [year]           int|null
      */
     public function otherCompany(): array
     {
@@ -1967,6 +1967,15 @@ EOF;
     /**
      * Get connections or references with other titles
      * @return array
+     *     [featuredIn] array
+     *          [0] array
+     *              [titleId]       string|null
+     *              [titleName]     string|null
+     *              [titleType]     string|null
+     *              [year]          int|null
+     *              [endYear]       int|null
+     *              [seriesName]    string|null
+     *              [description]   string|null
      */
     public function connection(): array
     {
@@ -2000,28 +2009,26 @@ description {
 }
 EOF;
             $edges = $this->graphQlGetAll("Connections", "connections", $query);
-            if (count($edges) > 0) {
-                foreach ($edges as $edge) {
-                    // category Id
-                    $catId = !empty($edge->node->category->id) ?
-                                    $edge->node->category->id : "unknown";
-                    $catIdSplit = explode('_', $catId);
-                    $categoryId = '';
-                    foreach ($catIdSplit as $catIdKey => $catIdItem) {
-                        $categoryId .= ucwords($catIdItem);
-                    }
-                    $categoryId = lcfirst($categoryId);
-                    $this->connections[$categoryId][] = array(
-                        'titleId' => isset($edge->node->associatedTitle->id) ?
-                                           str_replace('tt', '', $edge->node->associatedTitle->id) : null,
-                        'titleName' => $edge->node->associatedTitle->titleText->text ?? null,
-                        'titleType' => $edge->node->associatedTitle->titleType->text ?? null,
-                        'year' => $edge->node->associatedTitle->releaseYear->year ?? null,
-                        'endYear' => $edge->node->associatedTitle->releaseYear->endYear ?? null,
-                        'seriesName' => $edge->node->associatedTitle->series->series->titleText->text ?? null,
-                        'description' => $edge->node->description->plainText ?? null
-                    );
+            foreach ($edges as $edge) {
+                // category Id
+                $catId = $edge->node->category->id ?? 'unknown';
+                $catIdSplit = explode('_', $catId);
+                $categoryId = '';
+                foreach ($catIdSplit as $catIdKey => $catIdItem) {
+                    $categoryId .= ucwords($catIdItem);
                 }
+                $categoryId = lcfirst($categoryId);
+                $this->connections[$categoryId][] = array(
+                    'titleId' => isset($edge->node->associatedTitle->id)
+                        ? str_replace('tt', '', $edge->node->associatedTitle->id)
+                        : null,
+                    'titleName' => $edge->node->associatedTitle->titleText->text ?? null,
+                    'titleType' => $edge->node->associatedTitle->titleType->text ?? null,
+                    'year' => $edge->node->associatedTitle->releaseYear->year ?? null,
+                    'endYear' => $edge->node->associatedTitle->releaseYear->endYear ?? null,
+                    'seriesName' => $edge->node->associatedTitle->series->series->titleText->text ?? null,
+                    'description' => $edge->node->description->plainText ?? null
+                );
             }
         }
         return $this->connections;
@@ -3467,7 +3474,7 @@ EOF;
      *          [country]       string|null
      *          [attribute]     array
      *              [0] string|null
-     *          year]           int|null
+     *          [year]           int|null
      */
     protected function companyCredits(string $category): array
     {
