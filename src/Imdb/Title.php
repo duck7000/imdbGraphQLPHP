@@ -1841,6 +1841,10 @@ EOF;
      * Filming locations of this title
      * @note real: Real filming location, movie: location in the movie
      * @return array
+     *      [0] array
+     *          [real] string|null
+     *          [movie] array
+     *              [0] string|null
      */
     public function location(): array
     {
@@ -1856,27 +1860,24 @@ displayableProperty {
 }
 EOF;
             $data = $this->graphQlGetAll("FilmingLocations", "filmingLocations", $query);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $movie = array();
-                    if (isset($edge->node->displayableProperty->qualifiersInMarkdownList) &&
-                        is_array($edge->node->displayableProperty->qualifiersInMarkdownList) &&
-                        count($edge->node->displayableProperty->qualifiersInMarkdownList) > 0
-                       )
-                    {
-                        foreach ($edge->node->displayableProperty->qualifiersInMarkdownList as $attribute) {
-                            if (!empty($attribute->plainText)) {
-                                $movie[] = $attribute->plainText;
-                            }
+            foreach ($data as $edge) {
+                $movie = array();
+                if (
+                    isset($edge->node->displayableProperty->qualifiersInMarkdownList)
+                    && is_array($edge->node->displayableProperty->qualifiersInMarkdownList)
+                    && count($edge->node->displayableProperty->qualifiersInMarkdownList) > 0
+                ) {
+                    foreach ($edge->node->displayableProperty->qualifiersInMarkdownList as $attribute) {
+                        if (!empty($attribute->plainText)) {
+                            $movie[] = $attribute->plainText;
                         }
                     }
-                    $this->locations[] = array(
-                        'real' => isset($edge->node->displayableProperty->value->plainText) ?
-                                        $edge->node->displayableProperty->value->plainText : null,
-                        'movie' => $movie
-                    );
-                    
                 }
+                $this->locations[] = array(
+                    'real' => $edge->node->displayableProperty->value->plainText ?? null,
+                    'movie' => $movie
+                );
+                
             }
         }
         return $this->locations;
