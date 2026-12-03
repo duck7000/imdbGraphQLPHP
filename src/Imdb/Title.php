@@ -1887,6 +1887,13 @@ EOF;
     /**
      * Get Production Companies
      * @return array
+     *     [0] array
+     *          [name]          string|null
+     *          [id]            string|null
+     *          [country]       string|null
+     *          [attribute]     array
+     *              [0] string|null
+     *          year]           int|null
      */
     public function prodCompany(): array
     {
@@ -1900,6 +1907,13 @@ EOF;
     /**
      * Get distributors
      * @return array
+     *     [0] array
+     *          [name]          string|null
+     *          [id]            string|null
+     *          [country]       string|null
+     *          [attribute]     array
+     *              [0] string|null
+     *          year]           int|null
      */
     public function distCompany(): array
     {
@@ -1913,6 +1927,13 @@ EOF;
     /**
      * Get Special Effects companies
      * @return array
+     *     [0] array
+     *          [name]          string|null
+     *          [id]            string|null
+     *          [country]       string|null
+     *          [attribute]     array
+     *              [0] string|null
+     *          year]           int|null
      */
     public function specialCompany(): array
     {
@@ -1926,6 +1947,13 @@ EOF;
     /**
      * Get  other companies
      * @return array
+     *     [0] array
+     *          [name]          string|null
+     *          [id]            string|null
+     *          [country]       string|null
+     *          [attribute]     array
+     *              [0] string|null
+     *          year]           int|null
      */
     public function otherCompany(): array
     {
@@ -3433,6 +3461,13 @@ EOF;
      * Fetch all company credits
      * @param string $category e.g. distribution, production
      * @return array
+     *     [0] array
+     *          [name]          string|null
+     *          [id]            string|null
+     *          [country]       string|null
+     *          [attribute]     array
+     *              [0] string|null
+     *          year]           int|null
      */
     protected function companyCredits(string $category): array
     {
@@ -3458,30 +3493,24 @@ yearsInvolved {
 EOF;
         $data = $this->graphQlGetAll("CompanyCredits", "companyCredits", $query, $filter);
         $results = array();
-        if (count($data) > 0) {
-            foreach ($data as $edge) {
-                $companyAttribute = array();
-                if (isset($edge->node->attributes) &&
-                    is_array($edge->node->attributes) &&
-                    count($edge->node->attributes) > 0
-                   )
-                {
-                    foreach ($edge->node->attributes as $attribute) {
-                        $companyAttribute[] = $attribute->text;
-                    }
+        foreach ($data as $edge) {
+            $companyAttribute = array();
+            if (
+                isset($edge->node->attributes)
+                && is_array($edge->node->attributes)
+                && count($edge->node->attributes) > 0
+            ) {
+                foreach ($edge->node->attributes as $attribute) {
+                    $companyAttribute[] = $attribute->text;
                 }
-                $results[] = array(
-                    "name" => isset($edge->node->displayableProperty->value->plainText) ?
-                                    $edge->node->displayableProperty->value->plainText : null,
-                    "id" => isset($edge->node->company->id) ?
-                                  str_replace('co', '', $edge->node->company->id ) : null,
-                    "country" => isset($edge->node->countries[0]->text) ?
-                                       $edge->node->countries[0]->text : null,
-                    "attribute" => $companyAttribute,
-                    "year" => isset($edge->node->yearsInvolved->year) ?
-                                    $edge->node->yearsInvolved->year : null
-                );
             }
+            $results[] = array(
+                "name" => $edge->node->displayableProperty->value->plainText ?? null,
+                "id" => isset($edge->node->company->id) ? str_replace('co', '', $edge->node->company->id ) : null,
+                "country" => $edge->node->countries[0]->text ?? null,
+                "attribute" => $companyAttribute,
+                "year" => $edge->node->yearsInvolved->year ?? null
+            );
         }
         return $results;
     }
