@@ -2605,6 +2605,10 @@ EOF;
     /**
      * Get all keywords of this title
      * @return array
+     *      [subgenre] array
+     *          [0] array
+     *              [id]     string|null kw0531435
+     *              [text]   string|null zombie horror
      */
     public function keyword(): array
     {
@@ -2621,18 +2625,12 @@ keyword {
 }
 EOF;
             $data = $this->graphQlGetAll("Keywords", "keywords", $query);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $category = isset($edge->node->itemCategory->itemCategoryId) ?
-                                      $edge->node->itemCategory->itemCategoryId : 'Unknown';
-                    if (!empty($edge->node->keyword->text->text)) {
-                        $this->keywords[$category][] = array(
-                            'id' => isset($edge->node->keyword->id) ?
-                                          $edge->node->keyword->id : null,
-                            'text' => $edge->node->keyword->text->text
-                        );
-                    }
-                }
+            foreach ($data as $edge) {
+                $category = $edge->node->itemCategory->itemCategoryId ?? 'unknown';
+                $this->keywords[$category][] = array(
+                    'id' => $edge->node->keyword->id ?? null,
+                    'text' => $edge->node->keyword->text->text ?? null
+                );
             }
         }
         return $this->keywords;
