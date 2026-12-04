@@ -2663,12 +2663,13 @@ EOF;
     #-------------------------------------------------[ Photo images ]---
     /**
      * Get title photos image URLs
-     * @note Default: 6 images, max=9999 (set in config)
-     * @param int $amount, how many images
+     * @note $thumb height is set in config (default height: 100px)
+     * @note $thumb true: height is always the same, width is variable!
+     * @note $thumb false: untouched max width 1000 pixels
+     * @parameter int $amount controls how many photos are returned (max 9999)
      * @param bool $thumb
-     *      true: height is always the same (set in config), width is variable!
-     *      false: untouched max width 1000 pixels
      * @return array
+     *     [0] string
      */
     public function mainphoto(int $amount = 6, bool $thumb = true): array
     {
@@ -2689,14 +2690,11 @@ query MainPhoto(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "MainPhoto", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->mainPhoto;
-            }
-            if (isset($data->title->images->edges) &&
-                is_array($data->title->images->edges) &&
-                count($data->title->images->edges) > 0
-               )
-            {
+            if (
+                isset($data->title->images->edges)
+                && is_array($data->title->images->edges)
+                && count($data->title->images->edges) > 0
+            ) {
                 foreach ($data->title->images->edges as $edge) {
                     if (!empty($edge->node->url)) {
                         $imgUrl = str_replace('.jpg', '', $edge->node->url);
@@ -2705,7 +2703,11 @@ EOF;
                             $fullImageHeight = $edge->node->height;
                             $newImageHeight = $this->config->mainphotoThumbnailHeight;
                             // calculate new width
-                            $newImageWidth = $this->imageFunctions->thumbUrlNewWidth($fullImageWidth, $fullImageHeight, $newImageHeight);
+                            $newImageWidth = $this->imageFunctions->thumbUrlNewWidth(
+                                $fullImageWidth,
+                                $fullImageHeight,
+                                $newImageHeight
+                            );
                             $this->mainPhoto[] = $imgUrl . 'QL75_UX' . $newImageWidth . '_.jpg';
                         } else {
                             $this->mainPhoto[] = $imgUrl . 'QL100_UX1000_.jpg';
