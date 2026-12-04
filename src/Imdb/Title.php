@@ -2171,6 +2171,9 @@ EOF;
      * Get all interests of this title
      * @note Interests are real and checked to be accurate
      * @return array
+     *     [0] array
+     *          [interestId]    string in0000095
+     *          [displayName]   string Dark Fantasy
      */
     public function interests(): array
     {
