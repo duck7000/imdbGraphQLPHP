@@ -2559,8 +2559,10 @@ EOF;
     #-------------------------------------------------------[ Interesting keywords ]---
     /**
      * Get all interesting keywords of this title
-     * @note It is a mix of keywords and main genres and an alternative for the real interests from imdb
+     * @note this is a mix of keywords and main genres and an alternative for interests()
      * @return array
+     *     [0] string Dark Fantasy
+     *     [1] string Psychological Horror
      */
     public function interestingKeywords(): array
     {
@@ -2576,15 +2578,13 @@ keyword {
 }
 EOF;
             $data = $this->graphQlGetAll("InterestKeyword", "keywords", $query);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    if (isset($edge->node->itemCategory->itemCategoryId) &&
-                        $edge->node->itemCategory->itemCategoryId == 'subgenre'
-                       )
-                    {
-                        if (isset($edge->node->keyword->text->text)) {
-                            $this->interestKeywords[] = ucwords($edge->node->keyword->text->text);
-                        }
+            foreach ($data as $edge) {
+                if (
+                    isset($edge->node->itemCategory->itemCategoryId)
+                    && $edge->node->itemCategory->itemCategoryId == 'subgenre'
+                ) {
+                    if (isset($edge->node->keyword->text->text)) {
+                        $this->interestKeywords[] = ucwords($edge->node->keyword->text->text);
                     }
                 }
             }
@@ -2594,7 +2594,7 @@ EOF;
             $this->genre();
         }
         foreach ($this->genres as $item) {
-            if (isset($item['mainGenre']) && $item['mainGenre'] != '') {
+            if (!empty($item['mainGenre'])) {
                 $this->interestKeywords[] = $item['mainGenre'];
             }
         }
