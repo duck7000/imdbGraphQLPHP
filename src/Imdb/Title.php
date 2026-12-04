@@ -2640,6 +2640,7 @@ EOF;
     /**
      * Get the Alternate Versions of this title
      * @return array
+     *     [0] string
      */
     public function alternateVersion(): array
     {
@@ -2650,11 +2651,9 @@ text {
 }
 EOF;
             $data = $this->graphQlGetAll("AlternateVersions", "alternateVersions", $query);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    if (!empty($edge->node->text->plainText)) {
-                        $this->alternateversions[] = $edge->node->text->plainText;
-                    }
+            foreach ($data as $edge) {
+                if (!empty($edge->node->text->plainText)) {
+                    $this->alternateversions[] = $edge->node->text->plainText;
                 }
             }
         }
