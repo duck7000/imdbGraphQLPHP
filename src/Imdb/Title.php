@@ -2685,6 +2685,7 @@ query MainPhoto(\$id: ID!) {
     images(first: $amount) {
       edges {
         node {
+          id
           url
           width
           height
