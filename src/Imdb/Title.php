@@ -2897,6 +2897,9 @@ EOF;
     /**
      * Get prestigious awards (not including total wins and total nominations)
      * @return array
+     *     [award]          string|null
+     *     [nominations]    int|null
+     *     [wins]           int|null
      */
     public function mainaward(): array
     {
@@ -2915,17 +2918,11 @@ query MainAward(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "MainAward", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->mainAwards;
-            }
             if (!empty($data->title->prestigiousAwardSummary)) {
                 $this->mainAwards = array(
-                    'award' => isset($data->title->prestigiousAwardSummary->award->text) ?
-                                     $data->title->prestigiousAwardSummary->award->text : null,
-                    'nominations' => isset($data->title->prestigiousAwardSummary->nominations) ?
-                                           $data->title->prestigiousAwardSummary->nominations : null,
-                    'wins' => isset($data->title->prestigiousAwardSummary->wins) ?
-                                    $data->title->prestigiousAwardSummary->wins : null
+                    'award' => $data->title->prestigiousAwardSummary->award->text ?? null,
+                    'nominations' => $data->title->prestigiousAwardSummary->nominations ?? null,
+                    'wins' => $data->title->prestigiousAwardSummary->wins ?? null
                 );
             }
         }
