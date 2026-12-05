@@ -163,14 +163,11 @@ query NickName(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "NickName", ["id" => "nm$this->imdbID"]);
-            if (!isset($data->name)) {
-                return $this->nickName;
-            }
-            if (isset($data->name->nickNames) &&
-                is_array($data->name->nickNames) &&
-                count($data->name->nickNames) > 0
-               )
-            {
+            if (
+                isset($data->name->nickNames)
+                && is_array($data->name->nickNames)
+                && count($data->name->nickNames) > 0
+            ) {
                 foreach ($data->name->nickNames as $nickName) {
                     if (!empty($nickName->text)) {
                         $this->nickName[] = $nickName->text;
@@ -203,14 +200,11 @@ query AkaName(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "AkaName", ["id" => "nm$this->imdbID"]);
-            if (!isset($data->name)) {
-                return $this->akaName;
-            }
-            if (isset($data->name->akas->edges) &&
-                is_array($data->name->akas->edges) &&
-                count($data->name->akas->edges) > 0
-               )
-            {
+            if (
+                isset($data->name->akas->edges)
+                && is_array($data->name->akas->edges)
+                && count($data->name->akas->edges) > 0
+            ) {
                 foreach ($data->name->akas->edges as $edge) {
                     if (!empty($edge->node->text)) {
                         $this->akaName[] = $edge->node->text;
@@ -224,8 +218,13 @@ EOF;
     #------------------------------------------------------------------[ Birthday ]---
     /**
      * Get person birthday
-     * @note $monthName is the month name, and $monthInt the month number
+     * @note $month is the month name, and $mon the month number
      * @return array
+     *      [day]       int|null
+     *      [month]     string|null month name e.g. April
+     *      [mon]       int|null month number e.g. 4
+     *      [year]      int|null
+     *      [place]     string|null
      */
     public function born(): array
     {
@@ -247,21 +246,14 @@ query BirthDate(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "BirthDate", ["id" => "nm$this->imdbID"]);
-            $monthInt = isset($data->name->birthDate->dateComponents->month) ?
-                              $data->name->birthDate->dateComponents->month : null;
-            $monthName = null;
-            if (!empty($monthInt)) {
-                $monthName = date("F", mktime(0, 0, 0, $monthInt, 10));
-            }
             $this->birthday = array(
-                "day" => isset($data->name->birthDate->dateComponents->day) ?
-                               $data->name->birthDate->dateComponents->day : null,
-                "month" => $monthName,
-                "mon" => $monthInt,
-                "year" => isset($data->name->birthDate->dateComponents->year) ?
-                                $data->name->birthDate->dateComponents->year : null,
-                "place" => isset($data->name->birthLocation->text) ?
-                                 $data->name->birthLocation->text : null
+                "day" => $data->name->birthDate->dateComponents->day ?? null,
+                "month" => isset($data->name->birthDate->dateComponents->month)
+                    ? date("F", mktime(0, 0, 0, $data->name->birthDate->dateComponents->month, 10))
+                    : null,
+                "mon" => $data->name->birthDate->dateComponents->month ?? null,
+                "year" => $data->name->birthDate->dateComponents->year ?? null,
+                "place" => $data->name->birthLocation->text ?? null
             );
         }
         return $this->birthday;
@@ -1709,6 +1701,7 @@ EOF;
     #-----------------------------------------[ Helper for photo() ]---
     /**
      * Fetch person cover photo (thumbnail and big variant)
+     * @return void
      */
     private function populatePoster(): void
     {
@@ -1729,12 +1722,20 @@ EOF;
             // full image
             $this->mainPoster = $img . 'QL100_UX1000_.jpg';
             // thumb image
-            if (!empty($data->name->primaryImage->width) && !empty($data->name->primaryImage->height)) {
+            if (
+                !empty($data->name->primaryImage->width)
+                && !empty($data->name->primaryImage->height)
+            ) {
                 $fullImageWidth = $data->name->primaryImage->width;
                 $fullImageHeight = $data->name->primaryImage->height;
                 $newImageWidth = $this->config->namePhotoThumbnailWidth;
                 $newImageHeight = $this->config->namePhotoThumbnailHeight;
-                $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $newImageWidth, $newImageHeight);
+                $parameter = $this->imageFunctions->resultParameter(
+                    $fullImageWidth,
+                    $fullImageHeight,
+                    $newImageWidth,
+                    $newImageHeight
+                );
                 $this->mainPosterThumb = $img . $parameter;
             }
         }
