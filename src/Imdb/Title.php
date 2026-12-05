@@ -3202,9 +3202,10 @@ query Adult(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Adult", ["id" => "tt$this->imdbID"]);
-            if (isset($data->title->isAdult) &&
-                is_bool($data->title->isAdult))
-            {
+            if (
+                isset($data->title->isAdult)
+                && is_bool($data->title->isAdult)
+            ) {
                 $this->isAdult = $data->title->isAdult;
             }
         }
@@ -3216,11 +3217,11 @@ EOF;
      * watch options by category for this title
      * @Note: (DEC 2024) Only Amazon providers are returned, no others!
      * @return array
-     *  [rent/buy]  array()
-     *      [0]  array()
-     *          [providerId]      string amzn1.imdb.w2w.provider.prime_video
-     *          [providerName]    string Prime Video
-     *          [logoUrl]         string (PNG!) https://m.media-amazon.com/images/M/4c6e._V1_QL100_UX250_.png
+     *      [rent-buy] array
+     *          [0] array
+     *              [providerId]      string|null amzn1.imdb.w2w.provider.prime_video
+     *              [providerName]    string|null Prime Video
+     *              [logoUrl]         string|null (PNG!)
      */
     public function watchOption(): array
     {
@@ -3254,22 +3255,21 @@ query WatchOption(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "WatchOption", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->watchOption;
-            }
-            if (isset($data->title->watchOptionsByCategory->categorizedWatchOptionsList) &&
-                is_array($data->title->watchOptionsByCategory->categorizedWatchOptionsList) &&
-                count($data->title->watchOptionsByCategory->categorizedWatchOptionsList) > 0
-               )
-            {
+            if (
+                isset($data->title->watchOptionsByCategory->categorizedWatchOptionsList)
+                && is_array($data->title->watchOptionsByCategory->categorizedWatchOptionsList)
+                && count($data->title->watchOptionsByCategory->categorizedWatchOptionsList) > 0
+            ) {
                 foreach ($data->title->watchOptionsByCategory->categorizedWatchOptionsList as $item) {
                     $watchOptions = array();
-                    $categoryName = strtolower(str_replace('/', '-', $item->categoryName->value));
-                    if (isset($item->watchOptions) &&
-                        is_array($item->watchOptions) &&
-                        count($item->watchOptions) > 0
-                       )
-                    {
+                    $categoryName = $item->categoryName->value
+                        ? strtolower(str_replace('/', '-', $item->categoryName->value))
+                        : 'unknown';
+                    if (
+                        isset($item->watchOptions)
+                        && is_array($item->watchOptions)
+                        && count($item->watchOptions) > 0
+                    ) {
                         foreach ($item->watchOptions as $option) {
                             $logoUrl = null;
                             if (!empty($option->provider->logos->icon->url)) {
@@ -3277,10 +3277,8 @@ EOF;
                                 $logoUrl = $img . 'QL100_UX250_.png';
                             }
                             $watchOptions[] = array(
-                                'providerId' => isset($option->provider->id) ?
-                                                      $option->provider->id : null,
-                                'providerName' => isset($option->provider->name->value) ?
-                                                        $option->provider->name->value : null,
+                                'providerId' => $option->provider->id ?? null,
+                                'providerName' => $option->provider->name->value ?? null,
                                 'logoUrl' => $logoUrl
                             );
                         }
@@ -3312,9 +3310,10 @@ query ProductionStatus(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "ProductionStatus", ["id" => "tt$this->imdbID"]);
-            if (isset($data->title->productionStatus->currentProductionStage->text) &&
-                is_string($data->title->productionStatus->currentProductionStage->text))
-            {
+            if (
+                isset($data->title->productionStatus->currentProductionStage->text)
+                && is_string($data->title->productionStatus->currentProductionStage->text)
+            ) {
                 $this->status = $data->title->productionStatus->currentProductionStage->text;
             }
         }
