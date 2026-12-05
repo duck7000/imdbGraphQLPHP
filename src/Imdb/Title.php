@@ -2734,26 +2734,26 @@ EOF;
      * Get all video URL's including images from videogallery page
      * @see config settings for this method
      * @return array
-     *     [Trailer]  Array()
-     *          [0]  Array()
-     *              [id]            string 4030506521
-     *              [name]          string A Clockwork Orange
-     *              [runtime]       int 130 (seconds)
-     *              [description]   string Trailer for A Clockwork Orange - Two-Disc Anniversary Edition Blu-ray Book Packaging
-     *              [titleName]     string A Clockwork Orange
-     *              [titleYear]     int 1971
-     *              [playbackUrl]   string https://www.imdb.com/video/vi4030506521/ (this is playable in browser)
-     *              [fullPlaybackUrls]  Array()
-     *                  [0]  Array()
-     *                      [url]           string https://imdb-video.media-imdb.com/vi3115516185/1434659454657-dx9ykf-1564078123074.mp4
-     *                      [mimeType]      string MP4
-     *                      [definition]  s tring  DEF_SD
-     *              [fullPreviewUrls]  Array()
-     *                  [0] => Array()
-     *                      [url]           string
-     *                      [mimeType]      string M3U8
-     *                      [definition]    string DEF_AUTO
-     *              [imageUrl]      string https://m.media-amazon.com/images/M/MVTg@._V1_QL75_UX500_CR0,47,500,281_.jpg
+     *     [Trailer] array
+     *          [0] array
+     *              [id]            string|null 4030506521
+     *              [name]          string|null A Clockwork Orange
+     *              [runtime]       int|null 130 (seconds)
+     *              [description]   string|null
+     *              [titleName]     string|null A Clockwork Orange
+     *              [titleYear]     int|null 1971
+     *              [playbackUrl]   string|null (this is playable in browser)
+     *              [fullPlaybackUrls] array
+     *                  [0] array
+     *                      [url]           string|null
+     *                      [mimeType]      string|null MP4
+     *                      [definition]    string|null DEF_SD
+     *              [fullPreviewUrls] array
+     *                  [0] array
+     *                      [url]           string|null
+     *                      [mimeType]      string|null M3U8
+     *                      [definition]    string|null DEF_AUTO
+     *              [imageUrl]      string|null
      */
     public function video(): array
     {
@@ -2810,86 +2810,79 @@ query Video(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Video", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->videos;
-            }
-            if (isset($data->title->videoStrip->edges) &&
-                is_array($data->title->videoStrip->edges) &&
-                count($data->title->videoStrip->edges) > 0
-               )
-            {
+            if (
+                isset($data->title->videoStrip->edges)
+                && is_array($data->title->videoStrip->edges)
+                && count($data->title->videoStrip->edges) > 0
+            ) {
                 foreach ($data->title->videoStrip->edges as $edge) {
-                    if ($this->config->videoContentType == 'trailer' &&
-                        isset($edge->node->contentType->displayName->value) &&
-                        $edge->node->contentType->displayName->value !== "Trailer"
-                       )
-                    {
+                    if (
+                        $this->config->videoContentType == 'trailer'
+                        && isset($edge->node->contentType->displayName->value)
+                        && $edge->node->contentType->displayName->value !== "Trailer"
+                    ) {
                         continue;
                     }
                     // fullPlaybackURLs
                     $fullPlaybackUrl = array();
-                    if (isset($edge->node->playbackURLs) &&
-                        is_array($edge->node->playbackURLs) &&
-                        count($edge->node->playbackURLs) > 0
-                       )
-                    {
+                    if (
+                        isset($edge->node->playbackURLs)
+                        && is_array($edge->node->playbackURLs)
+                        && count($edge->node->playbackURLs) > 0
+                    ) {
                         foreach ($edge->node->playbackURLs as $playbackUrl) {
                             if (!empty($playbackUrl->url)) {
                                 $fullPlaybackUrl[] = array(
-                                    'url' => $playbackUrl->url,
-                                    'mimeType' => isset($playbackUrl->videoMimeType) ?
-                                                        $playbackUrl->videoMimeType : null,
-                                    'definition' => isset($playbackUrl->videoDefinition) ?
-                                                          $playbackUrl->videoDefinition : null,
+                                    'url' => $playbackUrl->url ?? null,
+                                    'mimeType' => $playbackUrl->videoMimeType ?? null,
+                                    'definition' => $playbackUrl->videoDefinition ?? null,
                                 );
                             }
                         }
                     }
                     // fullPreviewURLs
                     $fullPreviewUrls = array();
-                    if (isset($edge->node->previewURLs) &&
-                        is_array($edge->node->previewURLs) &&
-                        count($edge->node->previewURLs) > 0
-                       )
-                    {
+                    if (
+                        isset($edge->node->previewURLs)
+                        && is_array($edge->node->previewURLs)
+                        && count($edge->node->previewURLs) > 0
+                    ) {
                         foreach ($edge->node->previewURLs as $previewUrl) {
                             if (!empty($previewUrl->url)) {
                                 $fullPreviewUrls[] = array(
-                                    'url' => $previewUrl->url,
-                                    'mimeType' => isset($previewUrl->videoMimeType) ?
-                                                        $previewUrl->videoMimeType : null,
-                                    'definition' => isset($previewUrl->videoDefinition) ?
-                                                          $previewUrl->videoDefinition : null,
+                                    'url' => $previewUrl->url ?? null,
+                                    'mimeType' => $previewUrl->videoMimeType ?? null,
+                                    'definition' => $previewUrl->videoDefinition ?? null,
                                 );
                             }
                         }
                     }
+                    $categoryId = $edge->node->contentType->displayName->value ?? 'unknown';
                     $thumbUrl = null;
-                    $videoId = isset($edge->node->id) ?
-                                     str_replace('vi', '', $edge->node->id) : null;
                     if (!empty($edge->node->thumbnail->url)) {
                         $fullImageWidth = $edge->node->thumbnail->width;
                         $fullImageHeight = $edge->node->thumbnail->height;
                         $newImageWidth = $this->config->videoThumbnailWidth;
                         $newImageHeight = $this->config->videoThumbnailHeight;
                         $img = str_replace('.jpg', '', $edge->node->thumbnail->url);
-                        $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $newImageWidth, $newImageHeight);
+                        $parameter = $this->imageFunctions->resultParameter(
+                            $fullImageWidth,
+                            $fullImageHeight,
+                            $newImageWidth,
+                            $newImageHeight
+                        );
                         $thumbUrl = $img . $parameter;
                     }
-                    $this->videos[$edge->node->contentType->displayName->value][] = array(
-                        'id' => $videoId,
-                        'name' => isset($edge->node->name->value) ?
-                                        $edge->node->name->value : null,
-                        'runtime' => isset($edge->node->runtime->value) ?
-                                           $edge->node->runtime->value : null,
-                        'description' => isset($edge->node->description->value) ?
-                                               $edge->node->description->value : null,
-                        'titleName' => isset($edge->node->primaryTitle->titleText->text) ?
-                                             $edge->node->primaryTitle->titleText->text : null,
-                        'titleYear' => isset($edge->node->primaryTitle->releaseYear->year) ?
-                                             $edge->node->primaryTitle->releaseYear->year : null,
-                        'playbackUrl' => !empty($videoId) ?
-                                         'https://www.imdb.com/video/vi' . $videoId . '/' : null,
+                    $this->videos[$categoryId][] = array(
+                        'id' => $edge->node->id ?? null,
+                        'name' => $edge->node->name->value ?? null,
+                        'runtime' => $edge->node->runtime->value ?? null,
+                        'description' => $edge->node->description->value ?? null,
+                        'titleName' => $edge->node->primaryTitle->titleText->text ?? null,
+                        'titleYear' => $edge->node->primaryTitle->releaseYear->year ?? null,
+                        'playbackUrl' => isset($edge->node->id)
+                            ? 'https://www.imdb.com/video/vi' . str_replace('vi', '', $edge->node->id). '/'
+                            : null,
                         'fullPlaybackUrls' => $fullPlaybackUrl,
                         'fullPreviewUrls' => $fullPreviewUrls,
                         'imageUrl' => $thumbUrl
