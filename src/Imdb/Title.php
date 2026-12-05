@@ -3324,16 +3324,17 @@ EOF;
     /**
      * Get news items about this title, max 100 items!
      * @return array
-     *      [id]                  string
-     *      [title]               string e.g. The best movies on Netflix right now
-     *      [author]              string e.g. The A.V. Club
-     *      [date]                string e.g. 2024-12-01T02:00:00Z
-     *      [extUrl]              string e.g. https://www.avclub.com/1842540580
-     *      [extHomepageUrl]      string e.g. http://www.avclub.com/content/home
-     *      [extHomepageLabel]    string e.g. avclub.com
-     *      [textHtml]            string (including html)
-     *      [textText]            string
-     *      [thumbnailUrl]        string
+     *      [0] array
+     *          [id]                  string|null
+     *          [title]               string|null
+     *          [author]              string|null
+     *          [date]                string|null
+     *          [extUrl]              string|null
+     *          [extHomepageUrl]      string|null
+     *          [extHomepageLabel]    string|null
+     *          [textHtml]            string|null (in html)
+     *          [textText]            string|null (in text)
+     *          [thumbnailUrl]        string|null
      */
     public function news(): array
     {
@@ -3374,42 +3375,35 @@ query News(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "News", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->news;
-            }
-            if (isset($data->title->news->edges) &&
-                is_array($data->title->news->edges) &&
-                count($data->title->news->edges) > 0
-               )
-            {
+            if (
+                isset($data->title->news->edges)
+                && is_array($data->title->news->edges)
+                && count($data->title->news->edges) > 0
+            ) {
                 foreach ($data->title->news->edges as $edge) {
                     $thumbUrl = null;
                     if (!empty($edge->node->image->url)) {
                         $fullImageWidth = $edge->node->image->width;
                         $fullImageHeight = $edge->node->image->height;
                         $img = str_replace('.jpg', '', $edge->node->image->url);
-                        $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, 500, 281);
+                        $parameter = $this->imageFunctions->resultParameter(
+                            $fullImageWidth,
+                            $fullImageHeight,
+                            500,
+                            281
+                        );
                         $thumbUrl = $img . $parameter;
                     }
                     $this->news[] = array(
-                        'id' => isset($edge->node->id) ?
-                                      str_replace('ni', '', $edge->node->id) : null,
-                        'title' => isset($edge->node->articleTitle->plainText) ?
-                                         $edge->node->articleTitle->plainText : null,
-                        'author' => isset($edge->node->byline) ?
-                                          $edge->node->byline : null,
-                        'date' => isset($edge->node->date) ?
-                                        $edge->node->date : null,
-                        'extUrl' => isset($edge->node->externalUrl) ?
-                                          $edge->node->externalUrl : null,
-                        'extHomepageUrl' => isset($edge->node->source->homepage->url) ?
-                                                  $edge->node->source->homepage->url : null,
-                        'extHomepageLabel' => isset($edge->node->source->homepage->label) ?
-                                                    $edge->node->source->homepage->label : null,
-                        'textHtml' => isset($edge->node->text->plaidHtml) ?
-                                            $edge->node->text->plaidHtml : null,
-                        'textText' => isset($edge->node->text->plainText) ?
-                                            $edge->node->text->plainText : null,
+                        'id' => isset($edge->node->id) ? str_replace('ni', '', $edge->node->id) : null,
+                        'title' => $edge->node->articleTitle->plainText ?? null,
+                        'author' => $edge->node->byline ?? null,
+                        'date' => $edge->node->date ?? null,
+                        'extUrl' => $edge->node->externalUrl ?? null,
+                        'extHomepageUrl' => $edge->node->source->homepage->url ?? null,
+                        'extHomepageLabel' => $edge->node->source->homepage->label ?? null,
+                        'textHtml' => $edge->node->text->plaidHtml ?? null,
+                        'textText' => $edge->node->text->plainText ?? null,
                         'thumbnailUrl' => $thumbUrl
                     );
                 }
