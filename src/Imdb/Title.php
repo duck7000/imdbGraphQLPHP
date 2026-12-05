@@ -3942,32 +3942,6 @@ EOF;
         return false;
     }
 
-    #----------------------------------------------------------[ Helper Award() build filter ]---
-    /**
-     * Build award filter string
-     * @param bool $winsOnly true: only won is included, false: all is included
-     * @param string $event eventId
-     * @return string
-     */
-    public function awardFilter(bool $winsOnly, string $event): string
-    {
-        $filter = ', sort: {by: PRESTIGIOUS, order: DESC}';
-        if (!empty($event) || $winsOnly === true) {
-            $filter .= ', filter:{';
-            if ($winsOnly === true) {
-                $filter .= 'wins:WINS_ONLY';
-                if (empty($event)) {
-                    $filter .= '}';
-                } else {
-                    $filter .= ', events:"' . trim($event) . '"}';
-                }
-            } else {
-                $filter .= 'events:"' . trim($event) . '"}';
-            }
-        }
-        return $filter;
-    }
-
     #----------------------------------------------------------[ Helper interests() sort by name ]---
     /**
      * Sort by name function for interests()
