@@ -2945,7 +2945,7 @@ EOF;
      *                      [creditName]            string|null Stanley Kubrick
      *                      [creditNote]            string|null screenplay/director
      *                      [nameFullImageUrl]      string|null max width 1000 pixels
-     *                      [nameThumbImageUrl] =>  string|null 140x207 pixels fixed
+     *                      [nameThumbImageUrl]     string|null 140x207 pixels fixed
      *              [awardNotes]       string|null Based on the novel
      *              [awardOutcome]     string|null Nominee
      *      [total] array
