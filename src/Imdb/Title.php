@@ -3132,6 +3132,11 @@ EOF;
     /**
      * Get movie featured reviews (max 5 available)
      * @return array
+     *      [0] array
+     *          [authorNickName]    string|null
+     *          [authorRating]      string|null
+     *          [summaryText]       string|null
+     *          [reviewText]        string|null
      */
     public function featuredReview(): array
     {
@@ -3162,26 +3167,18 @@ query Reviews(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Reviews", ["id" => "tt$this->imdbID"]);
-            if (!isset($data->title)) {
-                return $this->featuredReviews;
-            }
-            if (isset($data->title->featuredReviews->edges) &&
-                is_array($data->title->featuredReviews->edges) &&
-                count($data->title->featuredReviews->edges) > 0
-               )
-            {
+            if (
+                isset($data->title->featuredReviews->edges)
+                && is_array($data->title->featuredReviews->edges)
+                && count($data->title->featuredReviews->edges) > 0
+            ) {
                 foreach ($data->title->featuredReviews->edges as $edge) {
-                $this->featuredReviews[] = array(
-                    'authorNickName' => isset($edge->node->author->nickName) ?
-                                              $edge->node->author->nickName : null,
-                    'authorRating' => isset($edge->node->authorRating) ?
-                                            $edge->node->authorRating : null,
-                    'summaryText' => isset($edge->node->summary->originalText) ?
-                                           $edge->node->summary->originalText : null,
-                    'reviewText' => isset($edge->node->text->originalText->plainText) ?
-                                          $edge->node->text->originalText->plainText : null,
-                    'submissionDate' => isset($edge->node->submissionDate) ?
-                                              $edge->node->submissionDate : null
+                    $this->featuredReviews[] = array(
+                        'authorNickName' => $edge->node->author->nickName ?? null,
+                        'authorRating' => $edge->node->authorRating ?? null,
+                        'summaryText' => $edge->node->summary->originalText ?? null,
+                        'reviewText' => $edge->node->text->originalText->plainText ?? null,
+                        'submissionDate' => $edge->node->submissionDate ?? null
                     );
                 }
             }
