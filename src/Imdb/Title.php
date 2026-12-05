@@ -2932,53 +2932,34 @@ EOF;
     #-------------------------------------------------------[ Awards ]---
     /**
      * Get all awards for a title
-     * @param bool $winsOnly true: only get won awards, false: get all awards
-     * @param $event Default: "" (eventId Example: " ev0000003" to only get Oscars)
-     *  Possible values for $event:
-     *      ev0000003 (Oscar)
-     *      ev0000223 (Emmy)
-     *      ev0000292 (Golden Globe)
-     *      ev0000471 (National Society of Film Critics Awards, USA)
-     *      ev0000004 (Academy of Science Fiction, Fantasy & Horror Films, USA)
-     *      ev0000123 (BAFTA Awards)
-     *      ev0000296 (Satellite Awards)
-     *      ev0000453 (MTV Movie + TV Awards)
-     *      ev0000511 (Online Film Critics Society Awards)
-     *      ev0000786 (Empire Awards, UK)
-     *      ev0001644 (DVD Exclusive Awards)
-     *      ev0002704 (Online Film & Television Association)
-     *      ev0002990 (Awards Circuit Community Awards)
-     *      ev0003023 (Golden Schmoes Awards)
-     *      ev0000133 (Critics Choice Awards)
-     *      ev0000403 (London Critics Circle Film Awards)
-     *      ev0000530 (People's Choice Awards, USA)
      * @return array
-     *           [Academy Awards, USA]  Array()
-     *                   [0]  Array()
-     *                       [awardYear] int 1972
-     *                       [awardWinner]       String
-     *                       [awardCategory]     string Best Picture
-     *                       [awardName]         string Oscar
-     *                       [awardPerons]  Array()
-     *                           [0] => Array()
-     *                                   [creditId]              string 0000040
-     *                                   [creditName]            string Stanley Kubrick
-     *                                   [creditNote]            string screenplay/director
-     *                                   [nameFullImageUrl]      string max width 1000 pixels
-     *                                   [nameThumbImageUrl] =>  string 140x207 pixels fixed
-     *                       [awardNotes]    string Based on the novel
-     *                       [awardOutcome]  string Nominee
-     *           [total] => Array()
-     *               [win] int 12
-     *               [nom] int 26
+     *      [ev0000003] array
+     *          [0] array
+     *              [eventName]        string
+     *              [awardYear]        int|null
+     *              [awardCategory]    string|null
+     *              [awardName]        string|null
+     *              [awardPerons] array
+     *                  [0] array
+     *                      [creditId]              string|null 0000040
+     *                      [creditName]            string|null Stanley Kubrick
+     *                      [creditNote]            string|null screenplay/director
+     *                      [nameFullImageUrl]      string|null max width 1000 pixels
+     *                      [nameThumbImageUrl] =>  string|null 140x207 pixels fixed
+     *              [awardNotes]       string|null Based on the novel
+     *              [awardOutcome]     string|null Nominee
+     *      [total] array
+     *          [win] int 12
+     *          [nom] int 26
      */
-    public function award(bool $winsOnly = false, string $event = ""): array
+    public function award(): array
     {
-        $filter = $this->awardFilter($winsOnly, $event);
+        $filter = ', sort: {by: PRESTIGIOUS, order: DESC}';
         if (empty($this->awards)) {
             $query = <<<EOF
 award {
   event {
+    id
     text
   }
   text
@@ -3017,67 +2998,64 @@ EOF;
             $data = $this->graphQlGetAll("Award", "awardNominations", $query, $filter);
             $winnerCount = 0;
             $nomineeCount = 0;
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $eventName = isset($edge->node->award->event->text) ?
-                                    $edge->node->award->event->text : null;
-                    $awardIsWinner = $edge->node->isWinner;
-                    $conclusion = $awardIsWinner === true ? "Winner" : "Nominee";
-                    $awardIsWinner === true ? $winnerCount++ : $nomineeCount++;
-                    //credited persons
-                    $names = array();
-                    if (isset($edge->node->awardedEntities->secondaryAwardNames) &&
-                        is_array($edge->node->awardedEntities->secondaryAwardNames) &&
-                        count($edge->node->awardedEntities->secondaryAwardNames) > 0
-                       )
-                    {
-                        foreach ($edge->node->awardedEntities->secondaryAwardNames as $creditor) {
-                            $nameThumbImageUrl = null;
-                            $nameFullImageUrl = null;
-                            if (!empty($creditor->name->primaryImage->url)) {
-                                $img = str_replace('.jpg', '', $creditor->name->primaryImage->url);
-                                $nameFullImageUrl = $img . 'QL100_UX1000_.jpg';
-                                $fullImageWidth = $creditor->name->primaryImage->width;
-                                $fullImageHeight = $creditor->name->primaryImage->height;
-                                $newImageWidth = 140;
-                                $newImageHeight = 207;
-                                $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $newImageWidth, $newImageHeight);
-                                $nameThumbImageUrl = $img . $parameter;
-                            }
-                            $names[] = array(
-                                'creditId' => isset($creditor->name->id) ?
-                                                    str_replace('nm', '', $creditor->name->id) : null,
-                                'creditName' => isset($creditor->name->nameText->text) ?
-                                                      $creditor->name->nameText->text : null,
-                                'creditNote' => isset($creditor->note->plainText) ?
-                                                      trim($creditor->note->plainText, " ()") : null,
-                                'nameFullImageUrl' => $nameFullImageUrl,
-                                'nameThumbImageUrl' => $nameThumbImageUrl
+            foreach ($data as $edge) {
+                $eventId = $edge->node->award->event->id ?? 'unknown';
+                $awardIsWinner = $edge->node->isWinner ?? false;
+                $conclusion = $awardIsWinner === true ? "Winner" : "Nominee";
+                $awardIsWinner === true ? $winnerCount++ : $nomineeCount++;
+                //credited persons
+                $names = array();
+                if (
+                    isset($edge->node->awardedEntities->secondaryAwardNames)
+                    && is_array($edge->node->awardedEntities->secondaryAwardNames)
+                    && count($edge->node->awardedEntities->secondaryAwardNames) > 0
+                ) {
+                    foreach ($edge->node->awardedEntities->secondaryAwardNames as $creditor) {
+                        $nameThumbImageUrl = null;
+                        $nameFullImageUrl = null;
+                        if (!empty($creditor->name->primaryImage->url)) {
+                            $img = str_replace('.jpg', '', $creditor->name->primaryImage->url);
+                            $nameFullImageUrl = $img . 'QL100_UX1000_.jpg';
+                            $fullImageWidth = $creditor->name->primaryImage->width;
+                            $fullImageHeight = $creditor->name->primaryImage->height;
+                            $newImageWidth = 140;
+                            $newImageHeight = 207;
+                            $parameter = $this->imageFunctions->resultParameter(
+                                $fullImageWidth,
+                                $fullImageHeight,
+                                $newImageWidth,
+                                $newImageHeight
                             );
+                            $nameThumbImageUrl = $img . $parameter;
                         }
+                        $names[] = array(
+                            'creditId' => isset($creditor->name->id)
+                                ? str_replace('nm', '', $creditor->name->id)
+                                : null,
+                            'creditName' => $creditor->name->nameText->text ?? null,
+                            'creditNote' => isset($creditor->note->plainText)
+                                ? trim($creditor->note->plainText, " ()")
+                                : null,
+                            'nameFullImageUrl' => $nameFullImageUrl,
+                            'nameThumbImageUrl' => $nameThumbImageUrl
+                        );
                     }
-                    
-                    $this->awards[$eventName][] = array(
-                        'awardYear' => isset($edge->node->award->eventEdition->year) ?
-                                             $edge->node->award->eventEdition->year : null,
-                        'awardWinner' => $awardIsWinner,
-                        'awardCategory' => isset($edge->node->award->category->text) ?
-                                                 $edge->node->award->category->text : null,
-                        'awardName' => isset($edge->node->award->text) ?
-                                             $edge->node->award->text : null,
-                        'awardNotes' => isset($edge->node->award->notes->plainText) ?
-                                              $edge->node->award->notes->plainText : null,
-                        'awardPersons' => $names,
-                        'awardOutcome' => $conclusion
-                    );
                 }
-            }
-            if ($winnerCount > 0 || $nomineeCount > 0) {
-                $this->awards['total'] = array(
-                    'win' => $winnerCount,
-                    'nom' => $nomineeCount
+                
+                $this->awards[$eventId][] = array(
+                    'eventName' => $edge->node->award->event->text ?? null,
+                    'awardYear' => $edge->node->award->eventEdition->year ?? null,
+                    'awardCategory' => $edge->node->award->category->text ?? null,
+                    'awardName' => $edge->node->award->text ?? null,
+                    'awardNotes' => $edge->node->award->notes->plainText ?? null,
+                    'awardPersons' => $names,
+                    'awardOutcome' => $conclusion
                 );
             }
+            $this->awards['total'] = array(
+                'win' => $winnerCount,
+                'nom' => $nomineeCount
+            );
         }
         return $this->awards;
     }
