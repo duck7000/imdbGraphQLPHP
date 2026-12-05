@@ -3064,11 +3064,15 @@ EOF;
     /**
      * Get movie sound mixes
      * @return array
+     *     [0] array
+     *          [type] string|null
+     *          [attributes] array
+     *              [0] string|null
      */
     public function sound(): array
     {
         if (empty($this->soundMix)) {
-            return $this->techSpec("soundMixes", "text", $this->soundMix);
+            $this->soundMix = $this->techSpec("soundMixes", "text");
         }
         return $this->soundMix;
     }
@@ -3077,11 +3081,15 @@ EOF;
     /**
      * Get movie colorations like color or Black and white
      * @return array
+     *     [0] array
+     *          [type] string|null
+     *          [attributes] array
+     *              [0] string|null
      */
     public function color(): array
     {
         if (empty($this->colors)) {
-            return $this->techSpec("colorations", "text", $this->colors);
+            $this->colors = $this->techSpec("colorations", "text");
         }
         return $this->colors;
     }
@@ -3090,11 +3098,15 @@ EOF;
     /**
      * Get movie aspect ratio like 1.66:1 or 16:9
      * @return array
+     *     [0] array
+     *          [type] string|null
+     *          [attributes] array
+     *              [0] string|null
      */
     public function aspectRatio(): array
     {
         if (empty($this->aspectRatio)) {
-            return $this->techSpec("aspectRatios", "aspectRatio", $this->aspectRatio);
+            $this->aspectRatio = this->techSpec("aspectRatios", "aspectRatio");
         }
         return $this->aspectRatio;
     }
@@ -3103,11 +3115,15 @@ EOF;
     /**
      * Get cameras used in this title
      * @return array
+     *     [0] array
+     *          [type] string|null
+     *          [attributes] array
+     *              [0] string|null
      */
     public function camera(): array
     {
         if (empty($this->cameras)) {
-            return $this->techSpec("cameras", "camera", $this->cameras);
+            $this->cameras = $this->techSpec("cameras", "camera");
         }
         return $this->cameras;
     }
@@ -3796,11 +3812,15 @@ EOF;
      * Get movie tech specs
      * @param string $type input techspec type like soundMixes or aspectRatios
      * @param string $valueType input type like text or soundMix
-     * @param array $arrayName output array
      * @return array
+     *     [0] array
+     *          [type] string|null
+     *          [attributes] array
+     *              [0] string|null
      */
-    protected function techSpec(string $type, string $valueType, array $arrayName): array
+    protected function techSpec(string $type, string $valueType): array
     {
+        $results = array();
         $query = <<<EOF
 query TechSpec(\$id: ID!) {
   title(id: \$id) {
@@ -3818,35 +3838,31 @@ query TechSpec(\$id: ID!) {
 }
 EOF;
         $data = $this->graphql->query($query, "TechSpec", ["id" => "tt$this->imdbID"]);
-        if (!isset($data->title)) {
-            return $arrayName;
-        }
-        if (isset($data->title->technicalSpecifications->$type->items) &&
-            is_array($data->title->technicalSpecifications->$type->items) &&
-            count($data->title->technicalSpecifications->$type->items) > 0
-           )
-        {
+        if (
+            isset($data->title->technicalSpecifications->$type->items)
+            && is_array($data->title->technicalSpecifications->$type->items)
+            && count($data->title->technicalSpecifications->$type->items) > 0
+        ) {
             foreach ($data->title->technicalSpecifications->$type->items as $item) {
                 $attributes = array();
-                if (isset($item->attributes) &&
-                    is_array($item->attributes) &&
-                    count($item->attributes) > 0
-                   )
-                {
+                if (
+                    isset($item->attributes)
+                    && is_array($item->attributes)
+                    && count($item->attributes) > 0
+                ) {
                     foreach ($item->attributes as $attribute) {
                         if (!empty($attribute->text)) {
                             $attributes[] = $attribute->text;
                         }
                     }
                 }
-                $arrayName[] = array(
-                    'type' => isset($item->$valueType) ?
-                                    $item->$valueType : null,
+                $results[] = array(
+                    'type' => $item->$valueType ?? null,
                     'attributes' => $attributes
                 );
             }
         }
-        return $arrayName;
+        return $results;
     }
 
     #----------------------------------------------------------[ Helper GraphQL Get All ]---
