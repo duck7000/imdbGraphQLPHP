@@ -3436,12 +3436,20 @@ EOF;
             // full image
             $this->mainPoster = $img . 'QL100_SX1000_.jpg';
             // thumb image
-            if (!empty($data->title->primaryImage->width) && !empty($data->title->primaryImage->height)) {
+            if (
+                !empty($data->title->primaryImage->width)
+                && !empty($data->title->primaryImage->height)
+            ) {
                 $fullImageWidth = $data->title->primaryImage->width;
                 $fullImageHeight = $data->title->primaryImage->height;
                 $newImageWidth = $this->config->photoThumbnailWidth;
                 $newImageHeight = $this->config->photoThumbnailHeight;
-                $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $newImageWidth, $newImageHeight);
+                $parameter = $this->imageFunctions->resultParameter(
+                    $fullImageWidth,
+                    $fullImageHeight,
+                    $newImageWidth,
+                    $newImageHeight
+                );
                 $this->mainPosterThumb = $img . $parameter;
             }
         }
