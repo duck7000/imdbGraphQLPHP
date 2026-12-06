@@ -731,6 +731,14 @@ EOF;
     /**
      * Get person salary list
      * @return array
+     *      [0] array
+     *          [imdb]      string|null
+     *          [name]      string|null
+     *          [year]      int|null
+     *          [amount]    int|null
+     *          [currency]  string|null
+     *          [comment]   array
+     *              [0] string
      */
     public function salary(): array
     {
@@ -754,30 +762,23 @@ attributes {
 }
 EOF;
             $data = $this->graphQlGetAll("Salaries", "titleSalaries", $query);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $comments = array();
-                    if (!empty($edge->node->attributes)) {
-                        foreach ($edge->node->attributes as $attribute) {
-                            if (!empty($attribute->text)) {
-                                $comments[] = $attribute->text;
-                            }
+            foreach ($data as $edge) {
+                $comments = array();
+                if (!empty($edge->node->attributes)) {
+                    foreach ($edge->node->attributes as $attribute) {
+                        if (!empty($attribute->text)) {
+                            $comments[] = $attribute->text;
                         }
                     }
-                    $this->bioSalary[] = array(
-                        'imdb' => isset($edge->node->title->id) ?
-                                        str_replace('tt', '', $edge->node->title->id) : null,
-                        'name' => isset($edge->node->title->titleText->text) ?
-                                        $edge->node->title->titleText->text : null,
-                        'year' => isset($edge->node->title->releaseYear->year) ?
-                                        $edge->node->title->releaseYear->year : null,
-                        'amount' => isset($edge->node->amount->amount) ?
-                                          $edge->node->amount->amount : null,
-                        'currency' => isset($edge->node->amount->currency) ?
-                                            $edge->node->amount->currency : null,
-                        'comment' => $comments
-                    );
                 }
+                $this->bioSalary[] = array(
+                    'imdb' => isset($edge->node->title->id) ? str_replace('tt', '', $edge->node->title->id) : null,
+                    'name' => $edge->node->title->titleText->text ?? null,
+                    'year' => $edge->node->title->releaseYear->year ?? null,
+                    'amount' => $edge->node->amount->amount ?? null,
+                    'currency' => $edge->node->amount->currency ?? null,
+                    'comment' => $comments
+                );
             }
         }
         return $this->bioSalary;
