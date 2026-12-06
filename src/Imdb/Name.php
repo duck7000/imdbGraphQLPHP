@@ -1788,7 +1788,6 @@ EOF;
     /**
      * Fetch children, parents, relatives data
      * @param string $name data type name like CHILDREN, PARENTS, OTHERS
-     * @param string $name data type name like CHILDREN, PARENTS, OTHERS
      * @return array
      *     [0] array
      *          [imdb]      string|null
