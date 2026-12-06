@@ -247,13 +247,13 @@ query BirthDate(\$id: ID!) {
 EOF;
             $data = $this->graphql->query($query, "BirthDate", ["id" => "nm$this->imdbID"]);
             $this->birthday = array(
-                "day" => $data->name->birthDate->dateComponents->day ?? null,
-                "month" => isset($data->name->birthDate->dateComponents->month)
+                'day' => $data->name->birthDate->dateComponents->day ?? null,
+                'month' => isset($data->name->birthDate->dateComponents->month)
                     ? date("F", mktime(0, 0, 0, $data->name->birthDate->dateComponents->month, 10))
                     : null,
-                "mon" => $data->name->birthDate->dateComponents->month ?? null,
-                "year" => $data->name->birthDate->dateComponents->year ?? null,
-                "place" => $data->name->birthLocation->text ?? null
+                'mon' => $data->name->birthDate->dateComponents->month ?? null,
+                'year' => $data->name->birthDate->dateComponents->year ?? null,
+                'place' => $data->name->birthLocation->text ?? null
             );
         }
         return $this->birthday;
@@ -264,6 +264,13 @@ EOF;
      * Get person date of death with place and cause
      * @note New: Status returns current state: ALIVE,DEAD or PRESUMED_DEAD
      * @return array
+     *      [day]       int|null
+     *      [month]     string|null month name e.g. April
+     *      [mon]       int|null month number e.g. 4
+     *      [year]      int|null
+     *      [place]     string|null
+     *      [cause]     string|null
+     *      [status]    string|null
      */
     public function died(): array
     {
@@ -289,25 +296,16 @@ query DeathDate(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "DeathDate", ["id" => "nm$this->imdbID"]);
-            $monthInt = isset($data->name->deathDate->dateComponents->month) ?
-                              $data->name->deathDate->dateComponents->month : null;
-            $monthName = null;
-            if (!empty($monthInt)) {
-                $monthName = date("F", mktime(0, 0, 0, $monthInt, 10));
-            }
             $this->deathday = array(
-                "day" => isset($data->name->deathDate->dateComponents->day) ?
-                               $data->name->deathDate->dateComponents->day : null,
-                "month" => $monthName,
-                "mon" => $monthInt,
-                "year" => isset($data->name->deathDate->dateComponents->year) ?
-                                $data->name->deathDate->dateComponents->year : null,
-                "place" => isset($data->name->deathLocation->text) ?
-                                 $data->name->deathLocation->text : null,
-                "cause" => isset($data->name->deathCause->text) ?
-                                 $data->name->deathCause->text : null,
-                "status" => isset($data->name->deathStatus) ?
-                                  $data->name->deathStatus : null
+                'day' => $data->name->deathDate->dateComponents->day ?? null,
+                'month' => isset($data->name->deathDate->dateComponents->month)
+                    ? date("F", mktime(0, 0, 0, $data->name->deathDate->dateComponents->month, 10))
+                    : null,
+                'mon' => $data->name->deathDate->dateComponents->month ?? null,
+                'year' => $data->name->deathDate->dateComponents->year ?? null,
+                'place' => $data->name->deathLocation->text ?? null,
+                'cause' => $data->name->deathCause->text ?? null,
+                'status' => $data->name->deathStatus ?? null
             );
         }
         return $this->deathday;
