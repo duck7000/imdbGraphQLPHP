@@ -897,6 +897,10 @@ EOF;
     /**
      * Person portrayal listings
      * @return array
+     *      [0] array
+     *          [title] string|null
+     *          [id]    string|null
+     *          [year]  int|null
      */
     public function pubportrayal(): array
     {
@@ -916,17 +920,12 @@ EOF;
 }
 EOF;
             $data = $this->graphQlGetAll("PubPortrayal", "publicityListings", $query, $filter);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $this->pubPortrayal[] = array(
-                        'title' => isset($edge->node->title->titleText->text) ?
-                                         $edge->node->title->titleText->text : null,
-                        'id' => isset($edge->node->title->id) ?
-                                      str_replace('tt', '', $edge->node->title->id) : null,
-                        'year' => isset($edge->node->title->releaseYear->year) ?
-                                        $edge->node->title->releaseYear->year : null
-                    );
-                }
+            foreach ($data as $edge) {
+                $this->pubPortrayal[] = array(
+                    'title' => $edge->node->title->titleText->text ?? null,
+                    'id' => isset($edge->node->title->id) ? str_replace('tt', '', $edge->node->title->id) : null,
+                    'year' => $edge->node->title->releaseYear->year ?? null
+                );
             }
         }
         return $this->pubPortrayal;
@@ -936,16 +935,17 @@ EOF;
     /**
      * Get person publicity articles
      * @return array
-     *      [publication]    (string)
-     *      [regionId]       (string)
-     *      [title]          (string)
-     *      [date] array()
-     *          [day]    (int)
-     *          [month]  (int)
-     *          [year]   (int)
-     *      [reference]      (string)
-     *      [authors] array()
-     *          [0] (string)
+     *      [0] array
+     *          [publication]   string|null
+     *          [regionId]      string|null
+     *          [title]         string|null
+     *          [date] array
+     *              [day]    int|null
+     *              [month]  int|null
+     *              [year]   int|null
+     *          [reference]     string|null
+     *          [authors] array
+     *              [0] string|null
      */
     public function pubarticle(): array
     {
@@ -959,16 +959,17 @@ EOF;
     /**
      * Get person publicity interviews
      * @return array
-     *      [publication]    (string)
-     *      [regionId]       (string)
-     *      [title]          (string)
-     *      [date] Array()
-     *          [day]    (int)
-     *          [month]  (int)
-     *          [year]   (int)
-     *      [reference]      (string)
-     *      [authors] Array()
-     *          [0] (string)
+     *      [0] array
+     *          [publication]   string|null
+     *          [regionId]      string|null
+     *          [title]         string|null
+     *          [date] array
+     *              [day]    int|null
+     *              [month]  int|null
+     *              [year]   int|null
+     *          [reference]     string|null
+     *          [authors] array
+     *              [0] string|null
      */
     public function pubinterview(): array
     {
@@ -982,16 +983,17 @@ EOF;
     /**
      * Get person publicity magazines
      * @return array
-     *      [publication]    (string)
-     *      [regionId]       (string)
-     *      [title]          (string)
-     *      [date] Array()
-     *          [day]    (int)
-     *          [month]  (int)
-     *          [year]   (int)
-     *      [reference]      (string)
-     *      [authors] Array()
-     *          [0] (string)
+     *      [0] array
+     *          [publication]   string|null
+     *          [regionId]      string|null
+     *          [title]         string|null
+     *          [date] array
+     *              [day]    int|null
+     *              [month]  int|null
+     *              [year]   int|null
+     *          [reference]     string|null
+     *          [authors] array
+     *              [0] string|null
      */
     public function pubmagazine(): array
     {
@@ -1005,16 +1007,17 @@ EOF;
     /**
      * Get person publicity pictoryials
      * @return array
-     *      [publication]    (string)
-     *      [regionId]       (string)
-     *      [title]          (string)
-     *      [date] Array()
-     *          [day]    (int)
-     *          [month]  (int)
-     *          [year]   (int)
-     *      [reference]      (string)
-     *      [authors] Array()
-     *          [0] (string)
+     *      [0] array
+     *          [publication]   string|null
+     *          [regionId]      string|null
+     *          [title]         string|null
+     *          [date] array
+     *              [day]    int|null
+     *              [month]  int|null
+     *              [year]   int|null
+     *          [reference]     string|null
+     *          [authors] array
+     *              [0] string|null
      */
     public function pubpictorial(): array
     {
@@ -1832,6 +1835,17 @@ EOF;
      * Fetch data for Article, Interview, Magazine and Pictorial
      * @param string $listingType data type e.g. PublicityArticle
      * @return array
+     *      [0] array
+     *          [publication]   string|null
+     *          [regionId]      string|null
+     *          [title]         string|null
+     *          [date] array
+     *              [day]    int|null
+     *              [month]  int|null
+     *              [year]   int|null
+     *          [reference]     string|null
+     *          [authors] array
+     *              [0] string|null
      */
     protected function pubOtherListing(string $listingType): array
     {
@@ -1854,41 +1868,32 @@ EOF;
 }
 EOF;
         $data = $this->graphQlGetAll($listingType, "publicityListings", $query, $filter);
-        if (count($data) > 0) {
-            foreach ($data as $edge) {
-                $date = array(
-                    'day' => isset($edge->node->date->day) ?
-                                   $edge->node->date->day : null,
-                    'month' => isset($edge->node->date->month) ?
-                                     $edge->node->date->month : null,
-                    'year' => isset($edge->node->date->year) ?
-                                    $edge->node->date->year : null
-                );
-                $authors = array();
-                if (isset($edge->node->authors) &&
-                    is_array($edge->node->authors) &&
-                    count($edge->node->authors) > 0
-                   )
-                {
-                    foreach ($edge->node->authors as $author) {
-                        if (!empty($author->plainText)) {
-                            $authors[] = $author->plainText;
-                        }
+        foreach ($data as $edge) {
+            $date = array(
+                'day' => $edge->node->date->day ?? null,
+                'month' => $edge->node->date->month ?? null,
+                'year' => $edge->node->date->year ?? null
+            );
+            $authors = array();
+            if (
+                isset($edge->node->authors)
+                && is_array($edge->node->authors)
+                && count($edge->node->authors) > 0
+            ) {
+                foreach ($edge->node->authors as $author) {
+                    if (!empty($author->plainText)) {
+                        $authors[] = $author->plainText;
                     }
                 }
-                $results[] = array(
-                    'publication' => isset($edge->node->publication) ?
-                                           $edge->node->publication : null,
-                    'regionId' => isset($edge->node->region->id) ?
-                                        $edge->node->region->id : null,
-                    'title' => isset($edge->node->title->text) ?
-                                     $edge->node->title->text : null,
-                    'date' => $date,
-                    'reference' => isset($edge->node->reference) ?
-                                         $edge->node->reference : null,
-                    'authors' => $authors
-                );
             }
+            $results[] = array(
+                'publication' => $edge->node->publication ?? null,
+                'regionId' => $edge->node->region->id ?? null,
+                'title' => $edge->node->title->text ?? null,
+                'date' => $date,
+                'reference' => $edge->node->reference ?? null,
+                'authors' => $authors
+            );
         }
         return $results;
     }
