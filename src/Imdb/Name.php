@@ -788,6 +788,12 @@ EOF;
     /**
      * Person printed media
      * @return array
+     *      [0] array
+     *          [title]         string|null
+     *          [author]        array
+     *              [0] string|null
+     *          [publisher]     string|null
+     *          [isbn]          string|null
      */
     public function pubprints(): array
     {
@@ -806,26 +812,21 @@ EOF;
 }
 EOF;
             $data = $this->graphQlGetAll("PubPrint", "publicityListings", $query, $filter);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $authors = array();
-                    if (!empty($edge->node->authors)) {
-                        foreach ($edge->node->authors as $author) {
-                            if (!empty($author->plainText)) {
-                                $authors[] = $author->plainText;
-                            }
+            foreach ($data as $edge) {
+                $authors = array();
+                if (!empty($edge->node->authors)) {
+                    foreach ($edge->node->authors as $author) {
+                        if (!empty($author->plainText)) {
+                            $authors[] = $author->plainText;
                         }
                     }
-                    $this->pubPrints[] = array(
-                        "title" => isset($edge->node->title->text) ?
-                                         $edge->node->title->text : null,
-                        "author" => $authors,
-                        "publisher" => isset($edge->node->publisher) ?
-                                             $edge->node->publisher : null,
-                        "isbn" => isset($edge->node->isbn) ?
-                                        $edge->node->isbn : null
-                    );
                 }
+                $this->pubPrints[] = array(
+                    'title' => $edge->node->title->text ?? null,
+                    'author' => $authors,
+                    'publisher' => $edge->node->publisher ?? null,
+                    'isbn' => $edge->node->isbn ?? null
+                );
             }
         }
         return $this->pubPrints;
@@ -835,6 +836,13 @@ EOF;
     /**
      * Person biographical Movies
      * @return array
+     *      [0] array
+     *          [title]             string|null
+     *          [id]                string|null
+     *          [year]              int|null
+     *          [seriesTitle]       string|null
+     *          [seriesSeason]      string|null unknown
+     *          [seriesEpisode]     string|null unknown
      */
     public function pubmovies(): array
     {
@@ -869,23 +877,17 @@ EOF;
 }
 EOF;
             $data = $this->graphQlGetAll("PubFilm", "publicityListings", $query, $filter);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    $this->pubMovies[] = array(
-                        "title" => isset($edge->node->title->titleText->text) ?
-                                         $edge->node->title->titleText->text : null,
-                        "id" => isset($edge->node->title->id) ?
-                                      str_replace('tt', '', $edge->node->title->id) : null,
-                        "year" => isset($edge->node->title->releaseYear->year) ?
-                                        $edge->node->title->releaseYear->year : null,
-                        "seriesTitle" => isset($edge->node->title->series->series->titleText->text) ?
-                                               $edge->node->title->series->series->titleText->text : null,
-                        "seriesSeason" => isset($edge->node->title->series->displayableEpisodeNumber->displayableSeason->text) ?
-                                                $edge->node->title->series->displayableEpisodeNumber->displayableSeason->text : null,
-                        "seriesEpisode" => isset($edge->node->title->series->displayableEpisodeNumber->episodeNumber->text) ?
-                                                 $edge->node->title->series->displayableEpisodeNumber->episodeNumber->text : null
-                    );
-                }
+            foreach ($data as $edge) {
+                $this->pubMovies[] = array(
+                    'title' => $edge->node->title->titleText->text ?? null,
+                    'id' => isset($edge->node->title->id) ? str_replace('tt', '', $edge->node->title->id) : null,
+                    'year' => $edge->node->title->releaseYear->year ?? null,
+                    'seriesTitle' => $edge->node->title->series->series->titleText->text ?? null,
+                    'seriesSeason' => $edge->node->title->series->displayableEpisodeNumber->displayableSeason->text
+                        ?? null,
+                    'seriesEpisode' => $edge->node->title->series->displayableEpisodeNumber->episodeNumber->text
+                        ?? null
+                );
             }
         }
         return $this->pubMovies;
