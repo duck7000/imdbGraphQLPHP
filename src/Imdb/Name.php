@@ -592,11 +592,15 @@ EOF;
     /**
      * Get person children
      * @return array
+     *     [0] array
+     *          [imdb]      string|null
+     *          [name]      string|null
+     *          [relType]   string|null
      */
     public function children(): array
     {
         if (empty($this->children)) {
-            return $this->nameDetailsParse("CHILDREN", $this->children);
+            $this->children = $this->nameDetailsParse("CHILDREN");
         }
         return $this->children;
     }
@@ -605,11 +609,15 @@ EOF;
     /**
      * Get person parents
      * @return array
+     *     [0] array
+     *          [imdb]      string|null
+     *          [name]      string|null
+     *          [relType]   string|null
      */
     public function parents(): array
     {
         if (empty($this->parents)) {
-            return $this->nameDetailsParse("PARENTS", $this->parents);
+            $this->parents = $this->nameDetailsParse("PARENTS");
         }
         return $this->parents;
     }
@@ -618,11 +626,15 @@ EOF;
     /**
      * Get person relatives
      * @return array
+     *     [0] array
+     *          [imdb]      string|null
+     *          [name]      string|null
+     *          [relType]   string|null
      */
     public function relatives(): array
     {
         if (empty($this->relatives)) {
-            return $this->nameDetailsParse("OTHERS", $this->relatives);
+            $this->relatives = $this->nameDetailsParse("OTHERS");
         }
         return $this->relatives;
     }
@@ -1776,11 +1788,16 @@ EOF;
     /**
      * Fetch children, parents, relatives data
      * @param string $name data type name like CHILDREN, PARENTS, OTHERS
-     * @param array $arrayName output array name
+     * @param string $name data type name like CHILDREN, PARENTS, OTHERS
      * @return array
+     *     [0] array
+     *          [imdb]      string|null
+     *          [name]      string|null
+     *          [relType]   string|null
      */
-    protected function nameDetailsParse(string $name, array $arrayName): array
+    protected function nameDetailsParse(string $name): array
     {
+        $resultsDetailsParse = array();
         $filter = ', filter: {relationshipTypes: ' . $name . '}';
         $query = <<<EOF
 relationName {
@@ -1790,37 +1807,22 @@ relationName {
       text
     }
   }
-  nameText
 }
 relationshipType {
   text
 }
 EOF;
         $data = $this->graphQlGetAll("Data", "relations", $query, $filter);
-        if (count($data) > 0) {
-            foreach ($data as $edge) {
-                if (empty($edge->node->relationName->name) && empty($edge->node->relationName->nameText)) {
-                    continue;
-                }
-                if (!empty($edge->node->relationName->name)) {
-                    $id = isset($edge->node->relationName->name->id) ?
-                                str_replace('nm', '', $edge->node->relationName->name->id) : null;
-                    $name = isset($edge->node->relationName->name->nameText->text) ?
-                                  $edge->node->relationName->name->nameText->text : null;
-                } else {
-                    $id = null;
-                    $name = isset($edge->node->relationName->nameText) ?
-                                  $edge->node->relationName->nameText : null;
-                }
-                $arrayName[] = array(
-                    'imdb' => $id,
-                    'name' => $name,
-                    'relType' => isset($edge->node->relationshipType->text) ?
-                                       $edge->node->relationshipType->text : null
-                );
-            }
+        foreach ($data as $edge) {
+            $resultsDetailsParse[] = array(
+                'imdb' => isset($edge->node->relationName->name->id)
+                    ? str_replace('nm', '', $edge->node->relationName->name->id)
+                    : null,
+                'name' => $edge->node->relationName->name->nameText->text ?? null,
+                'relType' => $edge->node->relationshipType->text ?? null
+            );
         }
-        return $arrayName;
+        return $resultsDetailsParse;
     }
 
     #-----------------------------------------------------------[ helper for Article, Interview, Magazine and Pictorial ]---
