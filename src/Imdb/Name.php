@@ -340,6 +340,7 @@ EOF;
     /**
      * Get person primary professions
      * @return array
+     *      [0] string
      */
     public function profession(): array
     {
@@ -356,14 +357,11 @@ query Professions(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Professions", ["id" => "nm$this->imdbID"]);
-            if (!isset($data->name)) {
-                return $this->professions;
-            }
-            if (isset($data->name->primaryProfessions) &&
-                is_array($data->name->primaryProfessions) &&
-                count($data->name->primaryProfessions) > 0
-               )
-            {
+            if (
+                isset($data->name->primaryProfessions)
+                && is_array($data->name->primaryProfessions)
+                && count($data->name->primaryProfessions) > 0
+            ) {
                 foreach ($data->name->primaryProfessions as $primaryProfession) {
                     if (!empty($primaryProfession->category->text)) {
                         $this->professions[] = $primaryProfession->category->text;
@@ -378,6 +376,9 @@ EOF;
     /**
      * Get person current popularity rank
      * @return array
+     *      [currentRank]       int|null 4033
+     *      [changeDirection]   string|null DOWN
+     *      [difference]        int|null 897
      */
     public function rank(): array
     {
@@ -397,15 +398,11 @@ query Rank(\$id: ID!) {
 EOF;
 
             $data = $this->graphql->query($query, "Rank", ["id" => "nm$this->imdbID"]);
-            if (!empty($data->name->meterRanking->currentRank)) {
-                $this->popRank = array(
-                    'currentRank' => $data->name->meterRanking->currentRank,
-                    'changeDirection' => isset($data->name->meterRanking->rankChange->changeDirection) ?
-                                               $data->name->meterRanking->rankChange->changeDirection : null,
-                    'difference' => isset($data->name->meterRanking->rankChange->difference) ?
-                                          $data->name->meterRanking->rankChange->difference : null
-                );
-            }
+            $this->popRank = array(
+                'currentRank' => $data->name->meterRanking->currentRank ?? null,
+                'changeDirection' => $data->name->meterRanking->rankChange->changeDirection ?? null,
+                'difference' => $data->name->meterRanking->rankChange->difference ?? null
+            );
         }
         return $this->popRank;
     }
