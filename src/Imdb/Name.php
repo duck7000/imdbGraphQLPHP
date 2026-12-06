@@ -409,8 +409,15 @@ EOF;
 
     #-----------------------------------------------------------[ Body Height ]---
     /**
-     * Get person body height
+     * Get person body height in imperial and metric
+     * @note feet (int) e.g. 6
+     * @note inches (float) is rounded to one decimal e.g. 2.5
+     * @note metric (int in cm) is rounded to nearrest int e.g. 189
      * @return array
+     *      [imperial] array
+     *          [feet]   int   6
+     *          [inches] float 2.5
+     *      [metric] int 189
      */
     public function height(): array
     {
@@ -427,18 +434,22 @@ query BodyHeight(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "BodyHeight", ["id" => "nm$this->imdbID"]);
-            if (!empty($data->name->height->measurement->value)) {
+            if (
+                isset($data->name->height->measurement->value)
+                && is_float($data->name->height->measurement->value)
+                && $data->name->height->measurement->value > 0
+            ) {
                 $value = $data->name->height->measurement->value;
                 $inchesTotal = $value * 0.393701;
                 $feet = intval($inchesTotal / 12);
-                $inches = $inchesTotal - ($feet * 12);
+                $inches = round($inchesTotal - ($feet * 12), 1);
                 $imperial = array(
                     'feet' => $feet,
                     'inches' => $inches
                 );
                 $this->bodyheight = array(
                     'imperial' => $imperial,
-                    'metric' => $value
+                    'metric' => (int) round($value)
                 );
             }
         }
