@@ -643,6 +643,9 @@ EOF;
     /**
      * Get person mini bio
      * @return array
+     *      [0] array
+     *          [desc]      string|null
+     *          [author]    string|null
      */
     public function bio(): array
     {
@@ -666,20 +669,15 @@ query MiniBio(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "MiniBio", ["id" => "nm$this->imdbID"]);
-            if (!isset($data->name)) {
-                return $this->bioBio;
-            }
-            if (isset($data->name->bios->edges) &&
-                is_array($data->name->bios->edges) &&
-                count($data->name->bios->edges) > 0
-               )
-            {
+            if (
+                isset($data->name->bios->edges)
+                && is_array($data->name->bios->edges)
+                && count($data->name->bios->edges) > 0
+            ) {
                 foreach ($data->name->bios->edges as $edge) {
                     $this->bioBio[] = array(
-                        'desc' => isset($edge->node->text->plainText) ?
-                                        $edge->node->text->plainText : null,
-                        'author' => isset($edge->node->author->plainText) ?
-                                          $edge->node->author->plainText : null
+                        'desc' => $edge->node->text->plainText ?? null,
+                        'author' => $edge->node->author->plainText ?? null
                     );
                 }
             }
@@ -691,11 +689,12 @@ EOF;
     /**
      * Get person trivia
      * @return array
+     *     [0] string
      */
     public function trivia(): array
     {
         if (empty($this->bioTrivia)) {
-            return $this->dataParse("trivia", $this->bioTrivia);
+            $this->bioTrivia = $this->dataParse("trivia");
         }
         return $this->bioTrivia;
     }
@@ -704,11 +703,12 @@ EOF;
     /**
      * Get person quotes
      * @return array
+     *     [0] string
      */
     public function quotes(): array
     {
         if (empty($this->bioQuotes)) {
-            return $this->dataParse("quotes", $this->bioQuotes);
+            $this->bioQuotes = $this->dataParse("quotes");
         }
         return $this->bioQuotes;
     }
@@ -717,11 +717,12 @@ EOF;
     /**
      * Get person trademarks
      * @return array
+     *     [0] string
      */
     public function trademark(): array
     {
         if (empty($this->bioTrademark)) {
-            return $this->dataParse("trademarks", $this->bioTrademark);
+            $this->bioTrademark = $this->dataParse("trademarks");
         }
         return $this->bioTrademark;
     }
@@ -1763,25 +1764,24 @@ EOF;
     /**
      * Fetch Trivia, Quotes and Trademarks data
      * @param string $name Name of data type e.g. trivia
-     * @param array $arrayName output array name
      * @return array
+     *     [0] string
      */
-    protected function dataParse(string $name, array $arrayName): array
+    protected function dataParse(string $name): array
     {
+        $resultsDataParse = array();
         $query = <<<EOF
 text {
   plainText
 }
 EOF;
         $data = $this->graphQlGetAll("Data", $name, $query);
-        if (count($data) > 0) {
-            foreach ($data as $edge) {
-                if (!empty($edge->node->text->plainText)) {
-                    $arrayName[] = $edge->node->text->plainText;
-                }
+        foreach ($data as $edge) {
+            if (!empty($edge->node->text->plainText)) {
+                $resultsDataParse[] = $edge->node->text->plainText;
             }
         }
-        return $arrayName;
+        return $resultsDataParse;
     }
 
     #-----------------------------------------[ Helper for children, parents, relatives ]---
