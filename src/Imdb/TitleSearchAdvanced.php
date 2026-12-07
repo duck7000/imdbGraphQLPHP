@@ -60,17 +60,20 @@ class TitleSearchAdvanced extends MdbBase
      * @param string $keywords like "sex" or "sex,drugs" (separate by comma)
      * @param string $companyId like "0185428" (without co) (single companyid is supported)
      * @return array
-     *      [imdbid]          string      imdbid from the found title
-     *      [originalTitle]   string      originalTitle from the found title
-     *      [title]           string      title from the found title
-     *      [year]            string      year or year span from the found title
-     *      [movietype]       string      titleType from the found title
-     *      [runtime]         string      In seconds!
-     *      [rating]          float
-     *      [voteCount]       int
-     *      [metacritic]      int
-     *      [plot]            string
-     *      [imgUrl]          string
+     *      [totalFoundResults] int
+     *      [titles]
+     *          [0] array
+     *              [imdbid]          string|null
+     *              [originalTitle]   string|null
+     *              [title]           string|null
+     *              [year]            string|null (year or year span)
+     *              [movietype]       string|null
+     *              [runtime]         int|null (In seconds!)
+     *              [rating]          float|null
+     *              [voteCount]       int|null
+     *              [metacritic]      int|null
+     *              [plot]            string|null
+     *              [imgUrl]          string|null
      */
     public function advancedSearch(
         string $searchTerm = '',
@@ -158,14 +161,11 @@ query advancedSearch{
 }
 EOF;
         $data = $this->graphql->query($query, "advancedSearch");
-        if (!isset($data->advancedTitleSearch)) {
-            return $results;
-        }
-        if (isset($data->advancedTitleSearch->edges) &&
-            is_array($data->advancedTitleSearch->edges) &&
-            count($data->advancedTitleSearch->edges) > 0
-           )
-        {
+        if (
+            isset($data->advancedTitleSearch->edges)
+            && is_array($data->advancedTitleSearch->edges)
+            && count($data->advancedTitleSearch->edges) > 0
+        ) {
             foreach ($data->advancedTitleSearch->edges as $edge) {
                 // Year range
                 $yearRange = '';
@@ -181,37 +181,34 @@ EOF;
                     $fullImageWidth = $edge->node->title->primaryImage->width;
                     $fullImageHeight = $edge->node->title->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->node->title->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $imgUrl = $img . $parameter;
                 }
                 $titles[] = array(
-                    'imdbid' => isset($edge->node->title->id) ?
-                                      str_replace('tt', '', $edge->node->title->id) : null,
-                    'originalTitle' => isset($edge->node->title->titleText->text) ?
-                                             $edge->node->title->titleText->text : null,
-                    'title' => isset($edge->node->title->titleText->text) ?
-                                     $edge->node->title->titleText->text : null,
+                    'imdbid' => isset($edge->node->title->id)
+                        ? str_replace('tt', '', $edge->node->title->id)
+                        : null,
+                    'originalTitle' => $edge->node->title->titleText->text ?? null,
+                    'title' => $edge->node->title->titleText->text ?? null,
                     'year' => $yearRange,
-                    'movietype' => isset($edge->node->title->titleType->text) ?
-                                         $edge->node->title->titleType->text : null,
-                    'runtime' => isset($edge->node->title->runtime->seconds) ?
-                                       $edge->node->title->runtime->seconds : null,
-                    'rating' => isset($edge->node->title->ratingsSummary->aggregateRating) ?
-                                      $edge->node->title->ratingsSummary->aggregateRating : null,
-                    'voteCount' => isset($edge->node->title->ratingsSummary->voteCount) ?
-                                         $edge->node->title->ratingsSummary->voteCount : null,
-                    'metacritic' => isset($edge->node->title->metacritic->metascore->score) ?
-                                          $edge->node->title->metacritic->metascore->score : null,
-                    'plot' => isset($edge->node->title->plot->plotText->plainText) ?
-                                    $edge->node->title->plot->plotText->plainText : null,
+                    'movietype' => $edge->node->title->titleType->text ?? null,
+                    'runtime' => $edge->node->title->runtime->seconds ?? null,
+                    'rating' => $edge->node->title->ratingsSummary->aggregateRating ?? null,
+                    'voteCount' => $edge->node->title->ratingsSummary->voteCount ?? null,
+                    'metacritic' => $edge->node->title->metacritic->metascore->score ?? null,
+                    'plot' => $edge->node->title->plot->plotText->plainText ?? null,
                     'imgUrl' => $imgUrl
                 );
             }
         }
         if (!empty($titles)) {
             $results = array(
-                'totalFoundResults' => isset($data->advancedNameSearch->total) ?
-                                             $data->advancedNameSearch->total : null,
+                'totalFoundResults' => $data->advancedTitleSearch->total ?? null,
                 'titles' => $titles
             );
         }
