@@ -1130,14 +1130,20 @@ EOF;
     #-------------------------------------------------[ Photo page images ]---
     /**
      * Get person photos image URLs
-     * @note Default: 6 images, max=9999 (set in config)
-     * @param int $amount
-     * @param bool $thumb
-     *      true: height is always the same (set in config), width is variable!
-     *      false: untouched max width 1000 pixels
+     * @note thumbUrl thumb height is set in config, width is variable (default: 100px)
+     * @note largeUrl quality level 100, max width 1000 pixels
+     * @note fullUrl untouched as is url, Warning this can be a very large image!
+     * @parameter int $amount controls how many photos are returned (max 9999)
      * @return array
+     *      [0] array
+     *          [id]                string rm3498209025
+     *          [origImgWidth]      int 1100
+     *          [origImgHeight]     int 733
+     *          [thumbUrl]          string (e.g. @._V1_QL75_UX151_.jpg)
+     *          [largeUrl]          string (e.g. @._V1_QL100_UX1000_.jpg)
+     *          [fullUrl]           string (e.g. @._.jpg)
      */
-    public function mainphoto(int $amount = 6, bool $thumb = true): array
+    public function mainphoto(int $amount = 6): array
     {
         if (empty($this->mainPhoto)) {
             $query = <<<EOF
@@ -1146,6 +1152,7 @@ query MainPhoto(\$id: ID!) {
     images(first: $amount) {
       edges {
         node {
+          id
           url
           width
           height
@@ -1156,27 +1163,31 @@ query MainPhoto(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "MainPhoto", ["id" => "nm$this->imdbID"]);
-            if (!isset($data->name)) {
-                return $this->mainPhoto;
-            }
-            if (isset($data->name->images->edges) &&
-                is_array($data->name->images->edges) &&
-                count($data->name->images->edges) > 0
-               )
-            {
+            if (
+                isset($data->name->images->edges)
+                && is_array($data->name->images->edges)
+                && count($data->name->images->edges) > 0
+            ) {
                 foreach ($data->name->images->edges as $edge) {
                     if (!empty($edge->node->url)) {
                         $imgUrl = str_replace('.jpg', '', $edge->node->url);
-                        if ($thumb === true) {
-                            $fullImageWidth = $edge->node->width;
-                            $fullImageHeight = $edge->node->height;
-                            $newImageHeight = $this->config->mainphotoThumbnailHeight;
-                            // calculate new width
-                            $newImageWidth = $this->imageFunctions->thumbUrlNewWidth($fullImageWidth, $fullImageHeight, $newImageHeight);
-                            $this->mainPhoto[] = $imgUrl . 'QL75_UX' . $newImageWidth . '_.jpg';
-                        } else {
-                            $this->mainPhoto[] = $imgUrl . 'QL100_UX1000_.jpg';
-                        }
+                        $fullImageWidth = $edge->node->width;
+                        $fullImageHeight = $edge->node->height;
+                        $newImageHeight = $this->config->mainphotoThumbnailHeight;
+                        // calculate new width
+                        $newImageWidth = $this->imageFunctions->thumbUrlNewWidth(
+                            $fullImageWidth,
+                            $fullImageHeight,
+                            $newImageHeight
+                        );
+                        $this->mainPhoto[] = array(
+                            'id' => $edge->node->id ?? null,
+                            'origImgWidth' => $fullImageWidth,
+                            'origImgHeight' => $fullImageHeight,
+                            'thumbUrl' => $imgUrl . 'QL75_UX' . $newImageWidth . '_.jpg',
+                            'largeUrl' => $imgUrl . 'QL100_UX1000_.jpg',
+                            'fullUrl' => str_replace('V1_', '', $imgUrl) . '.jpg'
+                        );
                     }
                 }
             }

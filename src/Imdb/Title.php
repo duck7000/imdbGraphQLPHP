@@ -2720,7 +2720,6 @@ EOF;
                             'thumbUrl' => $imgUrl . 'QL75_UX' . $newImageWidth . '_.jpg',
                             'largeUrl' => $imgUrl . 'QL100_UX1000_.jpg',
                             'fullUrl' => str_replace('V1_', '', $imgUrl) . '.jpg'
-                            
                         );
                     }
                 }
