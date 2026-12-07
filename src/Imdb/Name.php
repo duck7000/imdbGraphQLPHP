@@ -1031,6 +1031,17 @@ EOF;
     /**
      * Get person other works
      * @return array
+     *      [0] array
+     *          [category]  string|null
+     *          [fromDate]  array
+     *              [day]   int|null
+     *              [month] int|null
+     *              [year]  int|null
+     *          [toDate] array
+     *              [day]   int|null
+     *              [month] int|null
+     *              [year]  int|null
+     *          [text]  string|null
      */
     public function otherWorks(): array
     {
@@ -1046,35 +1057,25 @@ text {
 }
 EOF;
             $data = $this->graphQlGetAll("OtherWorks", "otherWorks", $query);
-            if (count($data) > 0) {
-                foreach ($data as $edge) {
-                    // From date
-                    $fromDate = array(
-                        "day" => isset($edge->node->fromDate->day) ?
-                                       $edge->node->fromDate->day : null,
-                        "month" => isset($edge->node->fromDate->month) ?
-                                         $edge->node->fromDate->month : null,
-                        "year" => isset($edge->node->fromDate->year) ?
-                                        $edge->node->fromDate->year : null
-                    );
-                    // To date
-                    $toDate = array(
-                        "day" => isset($edge->node->toDate->day) ?
-                                       $edge->node->toDate->day : null,
-                        "month" => isset($edge->node->toDate->month) ?
-                                         $edge->node->toDate->month : null,
-                        "year" => isset($edge->node->toDate->year) ?
-                                        $edge->node->toDate->year : null
-                    );
-                    $this->otherWorks[] = array(
-                        "category" => isset($edge->node->category) ?
-                                            $edge->node->category->text : null,
-                        "fromDate" => $fromDate,
-                        "toDate" => $toDate,
-                        "text" => isset($edge->node->text->plainText) ?
-                                        $edge->node->text->plainText : null
-                    );
-                }
+            foreach ($data as $edge) {
+                // From date
+                $fromDate = array(
+                    "day" => $edge->node->fromDate->day ?? null,
+                    "month" => $edge->node->fromDate->month ?? null,
+                    "year" => $edge->node->fromDate->year ?? null
+                );
+                // To date
+                $toDate = array(
+                    "day" => $edge->node->toDate->day ?? null,
+                    "month" => $edge->node->toDate->month ?? null,
+                    "year" => $edge->node->toDate->year ?? null
+                );
+                $this->otherWorks[] = array(
+                    "category" => $edge->node->category->text ?? null,
+                    "fromDate" => $fromDate,
+                    "toDate" => $toDate,
+                    "text" => $edge->node->text->plainText ?? null
+                );
             }
         }
         return $this->otherWorks;
