@@ -40,7 +40,7 @@ class TitleSearch extends MdbBase
      * @param string $searchTerms
      * @param string|null $types input search types like "MOVIE" or "MOVIE,TV" (separate by comma if more then one)
      * @note Default for $types: null (search within all types)
-     * Possible values for $types:
+     * @note possible values for $types:
      *      MOVIE
      *      MUSIC_VIDEO
      *      PODCAST_EPISODE
@@ -52,17 +52,26 @@ class TitleSearch extends MdbBase
      * @param string $startDate search from startDate til present date, iso date (year-month-day) ("1975-01-01")
      * @param string $endDate search from endDate and earlier, iso date (year-month-day) ("1975-01-01")
      * @param bool $exactMatch true:only return results if exactly match searchTerm, default: false
-     *      if both dates are provided searches within the date span ("1950-01-01" - "1980-01-01")
+     * @note if both dates are provided searches within the date span ("1950-01-01" - "1980-01-01")
      * @return array
      */
-    public function search(string $searchTerms, ?string $types = null, string $startDate = '', string $endDate = '', bool $exactMatch = false): array
+    public function search(
+        string $searchTerms,
+        ?string $types = null,
+        string $startDate = '',
+        string $endDate = '',
+        bool $exactMatch = false
+    ): array
     {
         $match = $exactMatch === true ? 'true' : 'false';
         $amount = $this->config->titleSearchAmount;
         $results = array();
         $inputReleaseDates = $this->checkReleaseDates($startDate, $endDate);
         // check if $searchTerm is empty or releaseDates === false, return empty array
-        if (empty(trim($searchTerms)) || $inputReleaseDates === false) {
+        if (
+            empty(trim($searchTerms))
+            || $inputReleaseDates === false
+        ) {
             return $results;
         }
         $query = <<<EOF
@@ -114,16 +123,13 @@ query Search{
 }
 EOF;
         $data = $this->graphql->query($query, "Search");
-        if (!isset($data->mainSearch)) {
-            return $results;
-        }
-        if (isset($data->mainSearch->edges) &&
-            is_array($data->mainSearch->edges) &&
-            count($data->mainSearch->edges) > 0
-           )
-        {
+        if (
+            isset($data->mainSearch->edges)
+            && is_array($data->mainSearch->edges)
+            && count($data->mainSearch->edges) > 0
+        ) {
             foreach ($data->mainSearch->edges as $key => $edge) {
-                $yearRange = null;
+                $yearRange = '';
                 if (isset($edge->node->entity->releaseYear->year)) {
                     $yearRange .= $edge->node->entity->releaseYear->year;
                     if (isset($edge->node->entity->releaseYear->endYear)) {
@@ -136,23 +142,22 @@ EOF;
                     $fullImageWidth = $edge->node->entity->primaryImage->width;
                     $fullImageHeight = $edge->node->entity->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->node->entity->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $imgUrl = $img . $parameter;
                 }
-                $id = isset($edge->node->entity->id) ?
-                            str_replace('tt', '', $edge->node->entity->id) : null;
-                $title = isset($edge->node->entity->titleText->text) ?
-                               $edge->node->entity->titleText->text : null;
-                $origTitle = isset($edge->node->entity->originalTitleText->text) ?
-                                   $edge->node->entity->originalTitleText->text : null;
-                $movieType = isset($edge->node->entity->titleType->text) ?
-                                   $edge->node->entity->titleType->text : null;
                 $results[] = array(
-                    'imdbid' => $id,
-                    'title' => $title,
-                    'originalTitle' => $origTitle,
+                    'imdbid' => isset($edge->node->entity->id)
+                        ? str_replace('tt', '', $edge->node->entity->id)
+                        : null,
+                    'title' => $edge->node->entity->titleText->text ?? null,
+                    'originalTitle' => $edge->node->entity->originalTitleText->text ?? null,
                     'year' => $yearRange,
-                    'movietype' => $movieType,
+                    'movietype' => $edge->node->entity->titleType->text ?? null,
                     'imgUrl' => $imgUrl
                 );
             }
