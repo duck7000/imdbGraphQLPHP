@@ -1812,6 +1812,7 @@ relationName {
       text
     }
   }
+  nameText
 }
 relationshipType {
   text
@@ -1819,11 +1820,27 @@ relationshipType {
 EOF;
         $data = $this->graphQlGetAll("Data", "relations", $query, $filter);
         foreach ($data as $edge) {
-            $resultsDetailsParse[] = array(
-                'imdb' => isset($edge->node->relationName->name->id)
+            if (
+                empty($edge->node->relationName->name)
+                && empty($edge->node->relationName->nameText)
+            
+            ) {
+                continue;
+            }
+            if (!empty($edge->node->relationName->name)) {
+                $id = isset($edge->node->relationName->name->id)
                     ? str_replace('nm', '', $edge->node->relationName->name->id)
-                    : null,
-                'name' => $edge->node->relationName->name->nameText->text ?? null,
+                    : null;
+                $name = isset($edge->node->relationName->name->nameText->text)
+                    ? $edge->node->relationName->name->nameText->text
+                    : null;
+            } else {
+                $id = null;
+                $name = isset($edge->node->relationName->nameText) ? $edge->node->relationName->nameText : null;
+            }
+            $resultsDetailsParse[] = array(
+                'imdb' => $id,
+                'name' => $name,
                 'relType' => $edge->node->relationshipType->text ?? null
             );
         }
