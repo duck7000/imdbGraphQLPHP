@@ -1328,6 +1328,15 @@ EOF;
     /**
      * Get person prestigious title credits
      * @return array
+     *      [0] array
+     *          [title]                 string|null
+     *          [titleId]               string|null
+     *          [titleYear]             int|null
+     *          [titleEndYear]          int|null
+     *          [titleCharacters] array
+     *              [0] string|null
+     *          [titleFullImageUrl]     string|null
+     *          [titleThumbImageUrl]    string|null
      */
     public function creditKnownFor(): array
     {
@@ -1367,14 +1376,11 @@ query KnownFor(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "KnownFor", ["id" => "nm$this->imdbID"]);
-            if (!isset($data->name)) {
-                return $this->creditKnownFor;
-            }
-            if (isset($data->name->knownFor->edges) &&
-                is_array($data->name->knownFor->edges) &&
-                count($data->name->knownFor->edges) > 0
-               )
-            {
+            if (
+                isset($data->name->knownFor->edges)
+                && is_array($data->name->knownFor->edges)
+                && count($data->name->knownFor->edges) > 0
+            ) {
                 foreach ($data->name->knownFor->edges as $edge) {
                     $titleThumbImageUrl = null;
                     $titleFullImageUrl = null;
@@ -1385,15 +1391,20 @@ EOF;
                         $fullImageHeight = $edge->node->credit->title->primaryImage->height;
                         $newImageWidth = 140;
                         $newImageHeight = 207;
-                        $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $newImageWidth, $newImageHeight);
+                        $parameter = $this->imageFunctions->resultParameter(
+                            $fullImageWidth,
+                            $fullImageHeight,
+                            $newImageWidth,
+                            $newImageHeight
+                        );
                         $titleThumbImageUrl = $img . $parameter;
                     }
                     $characters = array();
-                    if (isset($edge->node->credit->characters) &&
-                        is_array($edge->node->credit->characters) &&
-                        count($edge->node->credit->characters) > 0
-                       )
-                    {
+                    if (
+                        isset($edge->node->credit->characters)
+                        && is_array($edge->node->credit->characters)
+                        && count($edge->node->credit->characters) > 0
+                    ) {
                         foreach ($edge->node->credit->characters as $character) {
                             if (!empty($character->name)) {
                                 $characters[] = $character->name;
@@ -1401,14 +1412,12 @@ EOF;
                         }
                     }
                     $this->creditKnownFor[] = array(
-                        'title' => isset($edge->node->credit->title->titleText->text) ?
-                                         $edge->node->credit->title->titleText->text : null,
-                        'titleId' => isset($edge->node->credit->title->id) ?
-                                           str_replace('tt', '', $edge->node->credit->title->id) : null,
-                        'titleYear' => isset($edge->node->credit->title->releaseYear->year) ?
-                                             $edge->node->credit->title->releaseYear->year : null,
-                        'titleEndYear' => isset($edge->node->credit->title->releaseYear->endYear) ?
-                                                $edge->node->credit->title->releaseYear->endYear : null,
+                        'title' => $edge->node->credit->title->titleText->text ?? null,
+                        'titleId' => isset($edge->node->credit->title->id)
+                            ? str_replace('tt', '', $edge->node->credit->title->id)
+                            : null,
+                        'titleYear' => $edge->node->credit->title->releaseYear->year ?? null,
+                        'titleEndYear' => $edge->node->credit->title->releaseYear->endYear ?? null,
                         'titleCharacters' => $characters,
                         'titleFullImageUrl' => $titleFullImageUrl,
                         'titleThumbImageUrl' => $titleThumbImageUrl
