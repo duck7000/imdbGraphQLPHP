@@ -1976,8 +1976,8 @@ EOF;
 
     #----------------------------------------------------------[ imdbID redirect ]---
     /**
-     * Check if imdbid is redirected to another id or not.
-     * @note It sometimes happens that imdb redirects an existing id to a new id.
+     * Check if imdbid is redirected to another id or not
+     * @note It sometimes happens that imdb redirects an existing id to a new id
      * @note If user uses search class this check isn't nessecary as the returned results already contain a possible new imdbid
      * @return string|false (the new redirected imdbId) or false (no redirect)
      */
@@ -2005,36 +2005,6 @@ EOF;
             }
         }
         return false;
-    }
-
-    #----------------------------------------------------------[ Award filter helper ]---
-    /**
-     * Build award filter string
-     * @param bool $winsOnly true: includes wins only, false: includes all awards
-     * @param string $event eventId Example: " ev0000003" to only get Oscars)
-     *  Possible values for $event:
-     *      ev0000003 (Oscar)
-     *      ev0000223 (Emmy)
-     *      ev0000292 (Golden Globe)
-     * @return string $filter
-     */
-    public function awardFilter(bool $winsOnly, string $event): string
-    {
-        $filter = ', sort: {by: PRESTIGIOUS, order: DESC}';
-        if (!empty($event) || $winsOnly === true) {
-            $filter .= ', filter:{';
-            if ($winsOnly === true) {
-                $filter .= 'wins:WINS_ONLY';
-                if (empty($event)) {
-                    $filter .= '}';
-                } else {
-                    $filter .= ', events:"' . trim($event) . '"}';
-                }
-            } else {
-                $filter .= 'events:"' . trim($event) . '"}';
-            }
-        }
-        return $filter;
     }
 
 }
