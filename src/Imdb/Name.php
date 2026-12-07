@@ -1085,6 +1085,12 @@ EOF;
     /**
      * Get person external websites
      * @return array
+     *      [misc] array
+     *          [0] array
+     *              [label]     string|null
+     *              [url]       string|null
+     *              [language]  array
+     *                  [0] string|null
      */
     public function extSites(): array
     {
@@ -1101,26 +1107,21 @@ externalLinkLanguages {
 EOF;
             $filter = ' filter: {excludeCategories: "review"}';
             $edges = $this->graphQlGetAll("ExternalSites", "externalLinks", $query, $filter);
-            if (count($edges) > 0) {
-                foreach ($edges as $edge) {
-                    $language = array();
-                    if (!empty($edge->node->externalLinkLanguages)) {
-                        foreach ($edge->node->externalLinkLanguages as $lang) {
-                            if (!empty($lang->text)) {
-                                $language[] = $lang->text;
-                            }
+            foreach ($edges as $edge) {
+                $language = array();
+                if (!empty($edge->node->externalLinkLanguages)) {
+                    foreach ($edge->node->externalLinkLanguages as $lang) {
+                        if (!empty($lang->text)) {
+                            $language[] = $lang->text;
                         }
                     }
-                    $categoryIds = !empty($edge->node->externalLinkCategory->id) ?
-                                          $edge->node->externalLinkCategory->id : "unknown";
-                    $this->externalSites[$categoryIds][] = array(
-                        'label' => !empty($edge->node->label) ?
-                                          $edge->node->label : null,
-                        'url' => !empty($edge->node->url) ?
-                                        $edge->node->url : null,
-                        'language' => $language
-                    );
                 }
+                $categoryIds = $edge->node->externalLinkCategory->id ?? 'unkown';
+                $this->externalSites[$categoryIds][] = array(
+                    'label' => $edge->node->label ?? null,
+                    'url' => $edge->node->url ?? null,
+                    'language' => $language
+                );
             }
         }
         return $this->externalSites;
