@@ -1553,16 +1553,16 @@ EOF;
     /**
      * Get person video URL's and images from videogallery page
      * @return array
-     *     [Trailer] Array()
-     *          [0] Array()
-     *              [id]            string 4030506521
-     *              [name]          string A Clockwork Orange
-     *              [runtime]       int    130 (in seconds)
-     *              [description]   string Trailer for A Clockwork Orange - Two-Disc Anniversary Edition Blu-ray Book Packaging
-     *              [titleName]     string A Clockwork Orange
-     *              [titleYear]     int    1971
-     *              [playbackUrl]   string https://www.imdb.com/video/vi4030506521/
-     *              [imageUrl]      string https://m.media-amazon.com/images/M/MVTg@._V1_QL75_UX500_CR0,47,500,281_.jpg
+     *     [clip] array
+     *          [0] array
+     *              [id]            string|null
+     *              [name]          string|null
+     *              [runtime]       int|null (in seconds)
+     *              [description]   string|null
+     *              [titleName]     string|null
+     *              [titleYear]     int|null
+     *              [playbackUrl]   string|null
+     *              [imageUrl]      string|null
      */
     public function video(): array
     {
@@ -1608,39 +1608,36 @@ query Video(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Video", ["id" => "nm$this->imdbID"]);
-            if (!isset($data->name)) {
-                return $this->videos;
-            }
-            if (isset($data->name->primaryVideos->edges) &&
-                is_array($data->name->primaryVideos->edges) &&
-                count($data->name->primaryVideos->edges) > 0
-               )
-            {
+            if (
+                isset($data->name->primaryVideos->edges)
+                && is_array($data->name->primaryVideos->edges)
+                && count($data->name->primaryVideos->edges) > 0
+            ) {
                 foreach ($data->name->primaryVideos->edges as $edge) {
                     $thumbUrl = null;
-                    $videoId = isset($edge->node->id) ?
-                                     str_replace('vi', '', $edge->node->id) : null;
                     if (!empty($edge->node->thumbnail->url)) {
                         $fullImageWidth = $edge->node->thumbnail->width;
                         $fullImageHeight = $edge->node->thumbnail->height;
                         $img = str_replace('.jpg', '', $edge->node->thumbnail->url);
-                        $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, 500, 281);
+                        $parameter = $this->imageFunctions->resultParameter(
+                            $fullImageWidth,
+                            $fullImageHeight,
+                            500,
+                            281
+                        );
                         $thumbUrl = $img . $parameter;
                     }
-                    $this->videos[$edge->node->contentType->displayName->value][] = array(
-                        'id' => $videoId,
-                        'name' => isset($edge->node->name->value) ?
-                                        $edge->node->name->value : null,
-                        'runtime' => isset($edge->node->runtime->value) ?
-                                           $edge->node->runtime->value : null,
-                        'description' => isset($edge->node->description->value) ?
-                                               $edge->node->description->value : null,
-                        'titleName' => isset($edge->node->primaryTitle->titleText->text) ?
-                                             $edge->node->primaryTitle->titleText->text : null,
-                        'titleYear' => isset($edge->node->primaryTitle->releaseYear->year) ?
-                                             $edge->node->primaryTitle->releaseYear->year : null,
-                        'playbackUrl' => !empty($videoId) ?
-                                                'https://www.imdb.com/video/vi' . $videoId . '/' : null,
+                    $categoryId = $edge->node->contentType->displayName->value ?? 'unknown';
+                    $this->videos[$categoryId][] = array(
+                        'id' => isset($edge->node->id) ? str_replace('vi', '', $edge->node->id) : null,
+                        'name' => $edge->node->name->value ?? null,
+                        'runtime' => $edge->node->runtime->value ?? null,
+                        'description' => $edge->node->description->value ?? null,
+                        'titleName' => $edge->node->primaryTitle->titleText->text ?? null,
+                        'titleYear' => $edge->node->primaryTitle->releaseYear->year ?? null,
+                        'playbackUrl' => isset($edge->node->id)
+                            ? 'https://www.imdb.com/video/' . $edge->node->id . '/'
+                            : null,
                         'imageUrl' => $thumbUrl
                     );
                 }

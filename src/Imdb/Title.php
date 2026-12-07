@@ -2873,14 +2873,14 @@ EOF;
                         $thumbUrl = $img . $parameter;
                     }
                     $this->videos[$categoryId][] = array(
-                        'id' => $edge->node->id ?? null,
+                        'id' => $edge->node->id ? str_replace('vi', '', $edge->node->id) : null,
                         'name' => $edge->node->name->value ?? null,
                         'runtime' => $edge->node->runtime->value ?? null,
                         'description' => $edge->node->description->value ?? null,
                         'titleName' => $edge->node->primaryTitle->titleText->text ?? null,
                         'titleYear' => $edge->node->primaryTitle->releaseYear->year ?? null,
                         'playbackUrl' => isset($edge->node->id)
-                            ? 'https://www.imdb.com/video/vi' . str_replace('vi', '', $edge->node->id). '/'
+                            ? 'https://www.imdb.com/video/' . $edge->node->id. '/'
                             : null,
                         'fullPlaybackUrls' => $fullPlaybackUrl,
                         'fullPreviewUrls' => $fullPreviewUrls,
