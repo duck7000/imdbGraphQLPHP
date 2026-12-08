@@ -19,7 +19,6 @@ use Imdb\Image;
 /**
  * A title on IMDb
  * @author Ed
- * @copyright (c) 2025 Ed
  */
 class TitleCombined extends MdbBase
 {
@@ -47,27 +46,27 @@ class TitleCombined extends MdbBase
     /**
      * This method will only get main values of a imdb title (inside the black top part of the imdb page)
      * @return array
-     *      [title]         string          A Clockwork Orange
-     *      [originalTitle] string          A Clockwork Orange
-     *      [imdbid]        string          0066921
+     *      [title]         string|null
+     *      [originalTitle] string|null
+     *      [imdbid]        string|null
      *      [reDirectId]    string|false    (redirected ID or false)
-     *      [movieType]     string          Movie
-     *      [year]          int             1971
-     *      [endYear]       int
-     *      [imgThumb]      string          https://m.media-amazon.com/images/M/MV5BMTY3MjM1Mzc4N15BMl5BanBnXkFtZTgwODM0NzAxMDE@._V1_QL75_SX190_CR0,0,190,281_.jpg (190x281 pixels)
-     *      [imgFull]       string          https://m.media-amazon.com/images/M/MV5BMTY3MjM1Mzc4N15BMl5BanBnXkFtZTgwODM0NzAxMDE@._V1_QL100_SX1000_.jpg (max 1000 pixels)
-     *      [runtime]       int             136
-     *      [rating]        float           8.2
-     *      [genre]  array()
-     *          [0]  array()
-     *              [mainGenre] string Crime
-     *              [subGenre]  array()
-     *      [plotoutline] string Alex DeLarge and his droogs barbarize a decaying near-future.
-     *      [credits]  array()
-     *          [Director]  array()
-     *              [0]  array()
-     *                  [name]  string   Stanley Kubrick
-     *                  [imdbid] string  0000040
+     *      [movieType]     string|null
+     *      [year]          int|null
+     *      [endYear]       int|null
+     *      [imgThumb]      string|null
+     *      [imgFull]       string|null
+     *      [runtime]       int|null (in minutes)
+     *      [rating]        float|null
+     *      [genre] array
+     *          [0] array
+     *              [mainGenre] string|null
+     *              [subGenre] array
+     *      [plotoutline] string|null
+     *      [credits] array
+     *          [Director] array
+     *              [0] array
+     *                  [name]   string|null
+     *                  [imdbid] string|null
      */
     public function main(): array
     {
@@ -141,33 +140,36 @@ EOF;
             return $this->main;
         }
         $this->main = array(
-            'title' => isset($data->title->titleText->text) ?
-                             trim(str_replace('"', ':', trim($data->title->titleText->text, '"'))) : null,
-            'originalTitle' => isset($data->title->originalTitleText->text) ?
-                                     trim(str_replace('"', ':', trim($data->title->originalTitleText->text, '"'))) : null,
+            'title' => isset($data->title->titleText->text)
+                ? trim(str_replace('"', ':', trim($data->title->titleText->text, '"')))
+                : null,
+            'originalTitle' => isset($data->title->originalTitleText->text)
+                ? trim(str_replace('"', ':', trim($data->title->originalTitleText->text, '"')))
+                : null,
             'imdbid' => $this->imdbID,
-            'reDirectId' => isset($data->title->meta->canonicalId) ?
-                                  $this->checkRedirect($data->title->meta->canonicalId) : false,
-            'movieType' => isset($data->title->titleType->text) ?
-                                 $data->title->titleType->text : null,
-            'year' => isset($data->title->releaseYear->year) ?
-                            $data->title->releaseYear->year : null,
-            'endYear' => isset($data->title->releaseYear->endYear) ?
-                               $data->title->releaseYear->endYear : null,
-            'imgThumb' => isset($data->title->primaryImage) ?
-                                $this->populatePoster($data->title->primaryImage, true) : '',
-            'imgFull' => isset($data->title->primaryImage) ?
-                               $this->populatePoster($data->title->primaryImage, false) : '',
-            'runtime' => isset($data->title->runtime->seconds) ?
-                               $data->title->runtime->seconds / 60 : 0,
-            'rating' => isset($data->title->ratingsSummary->aggregateRating) ?
-                              $data->title->ratingsSummary->aggregateRating : 0,
-            'genre' => isset($data->title->titleGenres->genres) ?
-                             $this->genre($data->title->titleGenres->genres) : array(),
-            'plotoutline' => isset($data->title->plot->plotText->plainText) ?
-                                   $data->title->plot->plotText->plainText : null,
-            'credits' => isset($data->title->principalCredits) ?
-                               $this->principalCredits($data->title->principalCredits) : array()
+            'reDirectId' => isset($data->title->meta->canonicalId)
+                ? $this->checkRedirect($data->title->meta->canonicalId)
+                : false,
+            'movieType' => $data->title->titleType->text ?? null,
+            'year' => $data->title->releaseYear->year ?? null,
+            'endYear' => $data->title->releaseYear->endYear ?? null,
+            'imgThumb' => isset($data->title->primaryImage)
+                ? $this->populatePoster($data->title->primaryImage, true)
+                : '',
+            'imgFull' => isset($data->title->primaryImage)
+                ? $this->populatePoster($data->title->primaryImage, false)
+                : '',
+            'runtime' => isset($data->title->runtime->seconds)
+                ? $data->title->runtime->seconds / 60
+                : 0,
+            'rating' => $data->title->ratingsSummary->aggregateRating ?? 0,
+            'genre' => isset($data->title->titleGenres->genres)
+                ? $this->genre($data->title->titleGenres->genres)
+                : array(),
+            'plotoutline' => $data->title->plot->plotText->plainText ?? null,
+            'credits' => isset($data->title->principalCredits)
+                ? $this->principalCredits($data->title->principalCredits)
+                : array()
         );
         return $this->main;
     }
@@ -186,7 +188,12 @@ EOF;
             if ($thumb === true) {
                 $fullImageWidth = $primaryImage->width;
                 $fullImageHeight = $primaryImage->height;
-                $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                $parameter = $this->imageFunctions->resultParameter(
+                    $fullImageWidth,
+                    $fullImageHeight,
+                    $this->newImageWidth,
+                    $this->newImageHeight
+                );
                 return $img . $parameter;
             } else {
                 return $img . 'QL100_SX1000_.jpg';
@@ -202,14 +209,17 @@ EOF;
      */
     private function genre(array $genreArray): array
     {
-        if (is_array($genreArray) && count($genreArray) > 0) {
+        if (
+            is_array($genreArray)
+            && count($genreArray) > 0
+        ) {
             foreach ($genreArray as $edge) {
                 $subGenres = array();
-                if (isset($edge->subGenres) &&
-                    is_array($edge->subGenres) &&
-                    count($edge->subGenres) > 0
-                    )
-                {
+                if (
+                    isset($edge->subGenres)
+                    && is_array($edge->subGenres)
+                    && count($edge->subGenres) > 0
+                ) {
                     foreach ($edge->subGenres as $subGenre) {
                         if (!empty($subGenre->keyword->text->text)) {
                             $subGenres[] = $subGenre->keyword->text->text;
@@ -217,8 +227,7 @@ EOF;
                     }
                 }
                 $mainGenres[] = array(
-                    'mainGenre' => isset($edge->genre->text) ?
-                                         $edge->genre->text : null,
+                    'mainGenre' => $edge->genre->text ?? null,
                     'subGenre' => $subGenres
                 );
             }
@@ -236,7 +245,10 @@ EOF;
     private function principalCredits(array $principalCredits): array
     {
         $creditsPrincipal = array();
-        if (is_array($principalCredits) && count($principalCredits) > 0) {
+        if (
+            is_array($principalCredits)
+            && count($principalCredits) > 0
+        ) {
             foreach ($principalCredits as $value){
                 $category = 'Unknown';
                 $credits = array();
@@ -246,17 +258,17 @@ EOF;
                         $category = "Star";
                     }
                 }
-                if (isset($value->credits) &&
-                    is_array($value->credits) &&
-                    count($value->credits) > 0
-                    )
-                {
+                if (
+                    isset($value->credits)
+                    && is_array($value->credits)
+                    && count($value->credits) > 0
+                ) {
                     foreach ($value->credits as $credit) {
                         $credits[] = array(
-                            'name' => isset($credit->name->nameText->text) ?
-                                            $credit->name->nameText->text : null,
-                            'imdbid' => isset($credit->name->id) ?
-                                              str_replace('nm', '', $credit->name->id) : null
+                            'name' => $credit->name->nameText->text ?? null,
+                            'imdbid' => isset($credit->name->id)
+                                ? str_replace('nm', '', $credit->name->id)
+                                : null
                         );
                     }
                 } elseif ($category == 'Unknown') {
