@@ -145,18 +145,19 @@ EOF;
 
     /**
      * Get top250 Names lists (Not seen on IMDb afaik)
+     * @note list is based on INDIA_STAR_METER
      * @return array
-     *      [0] => Array()
-     *              [name]       string jenifer lopez
-     *              [imdbid]     string 0903747
-     *              [rank]       int    1
-     *              [credits]    array()
-     *                  [0] string Actress
-     *              [knownFor]   array()
-     *                  [id]       string 2258337
-     *                  [title]    string Eega
-     *                  [year]     int 2012
-     *              [imgUrl]     string (140x207 set in config)
+     *      [0] array
+     *          [name]       string|null
+     *          [imdbid]     string|null
+     *          [rank]       int|null
+     *          [credits]    array
+     *              [0] string|null Actress
+     *          [knownFor]   array
+     *              [id]       string|null
+     *              [title]    string|null
+     *              [year]     int|null
+     *          [imgUrl]     string|null (140x207 set in config)
      */
     public function top250Name(): array
     {
@@ -209,14 +210,11 @@ query Top250Name {
 }
 EOF;
         $data = $this->graphql->query($query, "Top250Name");
-        if (!isset($data->nameChartRankings)) {
-            return $top250NameResults;
-        }
-        if (isset($data->nameChartRankings->edges) &&
-            is_array($data->nameChartRankings->edges) &&
-            count($data->nameChartRankings->edges) > 0
-           )
-        {
+        if (
+            isset($data->nameChartRankings->edges)
+            && is_array($data->nameChartRankings->edges)
+            && count($data->nameChartRankings->edges) > 0
+        ) {
             foreach ($data->nameChartRankings->edges as $edge) {
                 $thumbUrl = null;
                 $credits = array();
@@ -225,18 +223,24 @@ EOF;
                     $fullImageWidth = $edge->node->item->primaryImage->width;
                     $fullImageHeight = $edge->node->item->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->node->item->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $thumbUrl = $img . $parameter;
                 }
                 if (!empty($edge->node->item->knownFor->edges)) {
-                    $knownFor = array(
-                        'id' => isset($edge->node->item->knownFor->edges[0]->node->title->id) ?
-                                      str_replace('tt', '', $edge->node->item->knownFor->edges[0]->node->title->id) : null,
-                        'title' => isset($edge->node->item->knownFor->edges[0]->node->title->titleText->text) ?
-                                         $edge->node->item->knownFor->edges[0]->node->title->titleText->text : null,
-                        'year' => isset($edge->node->item->knownFor->edges[0]->node->title->releaseYear->year) ?
-                                        $edge->node->item->knownFor->edges[0]->node->title->releaseYear->year : null
-                    );
+                    foreach ($edge->node->item->knownFor->edges as $knownForItem) {
+                        $knownFor = array(
+                            'id' => isset($knownForItem->node->title->id)
+                                ? str_replace('tt', '', $knownForItem->node->title->id)
+                                : null,
+                            'title' => $knownForItem->node->title->titleText->text ?? null,
+                            'year' => $knownForItem->node->title->releaseYear->year ?? null
+                        );
+                    }
                 }
                 if (!empty($edge->node->item->creditSummary->categories)) {
                     foreach ($edge->node->item->creditSummary->categories as $item) {
@@ -246,12 +250,9 @@ EOF;
                     }
                 }
                 $top250NameResults[] = array(
-                    'name' => isset($edge->node->item->nameText->text) ?
-                                    $edge->node->item->nameText->text : null,
-                    'imdbid' => isset($edge->node->item->id) ?
-                                      str_replace('nm', '', $edge->node->item->id) : null,
-                    'rank' => isset($edge->node->rank) ?
-                                    $edge->node->rank : null,
+                    'name' => $edge->node->item->nameText->text ?? null,
+                    'imdbid' => isset($edge->node->item->id) ? str_replace('nm', '', $edge->node->item->id) : null,
+                    'rank' => $edge->node->rank ?? null,
                     'credits' => $credits,
                     'knownFor' => $knownFor,
                     'imgUrl' => $thumbUrl
