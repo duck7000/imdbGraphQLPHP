@@ -81,7 +81,7 @@ query ComingSoon {
     comingSoon(
       first: 9999
       comingSoonType: $type
-      disablePopularityFilter: $filter
+      disablePopularityFilter: $disablePopularityFilter
       regionOverride: "$region"
       releasingOnOrAfter: "$startDate"
       releasingOnOrBefore: "$futureDate"
@@ -124,28 +124,21 @@ query ComingSoon {
 }
 EOF;
         $data = $this->graphql->query($query, "ComingSoon");
-        if (!isset($data->comingSoon)) {
-            return $calendar;
-        }
-        if (isset($data->comingSoon->edges) &&
-            is_array($data->comingSoon->edges) &&
-            count($data->comingSoon->edges) > 0
-           )
-        {
+        if (
+            isset($data->comingSoon->edges)
+            && is_array($data->comingSoon->edges)
+            && count($data->comingSoon->edges) > 0
+        ) {
             foreach ($data->comingSoon->edges as $edge) {
-                $title = isset($edge->node->titleText->text) ?
-                               $edge->node->titleText->text : null;
+                $title = isset($edge->node->titleText->text) ? $edge->node->titleText->text : null;
                 if ($title === null) {
                     continue;
                 }
                 //release date
                 $dateParts = array(
-                    'month' => isset($edge->node->releaseDate->month) ?
-                                     $edge->node->releaseDate->month : null,
-                    'day' => isset($edge->node->releaseDate->day) ?
-                                   $edge->node->releaseDate->day : null,
-                    'year' => isset($edge->node->releaseDate->year) ?
-                                    $edge->node->releaseDate->year : null
+                    'month' => $edge->node->releaseDate->month ?? null,
+                    'day' => $edge->node->releaseDate->day ?? null,
+                    'year' => $edge->node->releaseDate->year ?? null
                 );
                 $releaseDate = $this->buildDateString($dateParts);
                 if ($releaseDate === false) {
@@ -175,13 +168,17 @@ EOF;
                     $fullImageWidth = $edge->node->primaryImage->width;
                     $fullImageHeight = $edge->node->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->node->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $imgUrl = $img . $parameter;
                 }
                 $calendar[$releaseDate][] = array(
                     'title' => $title,
-                    'imdbid' => isset($edge->node->id) ?
-                                      str_replace('tt', '', $edge->node->id) : null,
+                    'imdbid' => isset($edge->node->id) ? str_replace('tt', '', $edge->node->id) : null,
                     'genres' => $genres,
                     'cast' => $cast,
                     'imgUrl' => $imgUrl
