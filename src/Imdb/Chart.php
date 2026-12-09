@@ -152,7 +152,7 @@ EOF;
      *          [imdbid]     string|null
      *          [rank]       int|null
      *          [credits]    array
-     *              [0] string|null Actress
+     *              [0] string
      *          [knownFor]   array
      *              [id]       string|null
      *              [title]    string|null
@@ -264,18 +264,20 @@ EOF;
 
     /**
      * Get most popular Names lists as seen on https://imdb.com/chart/starmeter
+     * @note max 100 items are returned, more is not possible
+     * @note list is sorted by popularity asc
      * @return array
-     *      [0] => Array()
-     *              [name]       string jenifer lopez
-     *              [imdbid]     string 0903747
-     *              [rank]       int      1
-     *              [credits]    array()
-     *                  [0] string Actress
-     *              [knownFor]   array()
-     *                  [id]     string 2258337
-     *                  [title]  string Eega
-     *                  [year]   int 2012
-     *              [imgUrl]     string (140x207 set in config)
+     *      [0] array
+     *          [name]       string|null
+     *          [imdbid]     string|null
+     *          [rank]       int|null
+     *          [credits]    array
+     *              [0] string
+     *          [knownFor]   array
+     *              [id]       string|null
+     *              [title]    string|null
+     *              [year]     int|null
+     *          [imgUrl]     string|null (140x207 set in config)
      */
     public function mostPopularName(): array
     {
@@ -331,14 +333,11 @@ query MostPopularName {
 }
 EOF;
         $data = $this->graphql->query($query, "MostPopularName");
-        if (!isset($data->chartNames)) {
-            return $mostPopularNameResults;
-        }
-        if (isset($data->chartNames->edges) &&
-            is_array($data->chartNames->edges) &&
-            count($data->chartNames->edges) > 0
-           )
-        {
+        if (
+            isset($data->chartNames->edges)
+            && is_array($data->chartNames->edges)
+            && count($data->chartNames->edges) > 0
+        ) {
             foreach ($data->chartNames->edges as $edge) {
                 $thumbUrl = null;
                 $credits = array();
@@ -347,18 +346,24 @@ EOF;
                     $fullImageWidth = $edge->node->primaryImage->width;
                     $fullImageHeight = $edge->node->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->node->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $thumbUrl = $img . $parameter;
                 }
                 if (!empty($edge->node->knownFor->edges)) {
-                    $knownFor = array(
-                        'id' => isset($edge->node->knownFor->edges[0]->node->title->id) ?
-                                      str_replace('tt', '', $edge->node->knownFor->edges[0]->node->title->id) : null,
-                        'title' => isset($edge->node->knownFor->edges[0]->node->title->titleText->text) ?
-                                         $edge->node->knownFor->edges[0]->node->title->titleText->text : null,
-                        'year' => isset($edge->node->knownFor->edges[0]->node->title->releaseYear->year) ?
-                                        $edge->node->knownFor->edges[0]->node->title->releaseYear->year : null
-                    );
+                    foreach ($edge->node->knownFor->edges as $knownForItemPopular) {
+                        $knownFor = array(
+                            'id' => isset($knownForItemPopular->node->title->id)
+                                ? str_replace('tt', '', $knownForItemPopular->node->title->id)
+                                : null,
+                            'title' => $knownForItemPopular->node->title->titleText->text ?? null,
+                            'year' => $knownForItemPopular->node->title->releaseYear->year ?? null
+                        );
+                    }
                 }
                 if (!empty($edge->node->creditCategories)) {
                     foreach ($edge->node->creditCategories as $item) {
@@ -368,12 +373,9 @@ EOF;
                     }
                 }
                 $mostPopularNameResults[] = array(
-                    'name' => isset($edge->node->nameText->text) ?
-                                    $edge->node->nameText->text : null,
-                    'imdbid' => isset($edge->node->id) ?
-                                      str_replace('nm', '', $edge->node->id) : null,
-                    'rank' => isset($edge->node->rank) ?
-                                    $edge->node->rank : null,
+                    'name' => $edge->node->nameText->text ?? null,
+                    'imdbid' => isset($edge->node->id) ? str_replace('nm', '', $edge->node->id) : null,
+                    'rank' => $edge->node->rank ?? null,
                     'credits' => $credits,
                     'knownFor' => $knownFor,
                     'imgUrl' => $thumbUrl
