@@ -401,26 +401,23 @@ EOF;
      *           History, Horror, Music, Musical, Mystery, News, Reality-TV,
      *           Romance, Sci-Fi, Short, Sport, Talk-Show, Thriller, War, Western
      * @return array
-     *      [0] => Array()
-     *          [title]              string The Substance
-     *          [imdbid]             string 17526714
-     *          [year]               int 2024
-     *          [runtimeSeconds]     int 8460
-     *          [runtimeText]        string 2h 21m
-     *          [rank]               int 1
-     *          [genre]              array()
-     *          [rating]             float 7.5
-     *          [votes]              int 124556
-     *          [imgUrl]             string (140x207 set in config)
+     *      [0] array
+     *          [title]              string|null
+     *          [imdbid]             string|null
+     *          [year]               int|null
+     *          [runtimeSeconds]     int|null
+     *          [runtimeText]        string|null
+     *          [rank]               int|null
+     *          [genre] array
+     *              [0] string
+     *          [rating]             float|null
+     *          [votes]              int|null
+     *          [imgUrl]             string|null (140x207 set in config)
      */
     public function mostPopularTitle(string $listType = "MOST_POPULAR_MOVIES", ?string $genreId = null): array
     {
         $mostPopularTitleResults = array();
-        $filter = '';
-        if (!empty($genreId)) {
-            $filter = 'genreConstraint:{allGenreIds:["' . $genreId . '"]}';
-        }
-
+        $filter = !empty($genreId) ? 'genreConstraint:{allGenreIds:["' . $genreId . '"]}' : '';
         $query = <<<EOF
 query MostPopularTitle {
   chartTitles(
@@ -469,21 +466,23 @@ query MostPopularTitle {
 }
 EOF;
         $data = $this->graphql->query($query, "MostPopularTitle");
-        if (!isset($data->chartTitles)) {
-            return $mostPopularTitleResults;
-        }
-        if (isset($data->chartTitles->edges) &&
-            is_array($data->chartTitles->edges) &&
-            count($data->chartTitles->edges) > 0
-           )
-        {
+        if (
+            isset($data->chartTitles->edges)
+            && is_array($data->chartTitles->edges)
+            && count($data->chartTitles->edges) > 0
+        ) {
             foreach ($data->chartTitles->edges as $edge) {
                 $thumbUrl = null;
                 if (!empty($edge->node->primaryImage->url)) {
                     $fullImageWidth = $edge->node->primaryImage->width;
                     $fullImageHeight = $edge->node->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->node->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $thumbUrl = $img . $parameter;
                 }
                 $genres = array();
@@ -495,23 +494,15 @@ EOF;
                     }
                 }
                 $mostPopularTitleResults[] = array(
-                    'title' => isset($edge->node->titleText->text) ?
-                                     $edge->node->titleText->text : null,
-                    'imdbid' => isset($edge->node->id) ?
-                                      str_replace('tt', '', $edge->node->id) : null,
-                    'year' => isset($edge->node->releaseYear->year) ?
-                                    $edge->node->releaseYear->year : null,
-                    'runtimeSeconds' => isset($edge->node->runtime->seconds) ?
-                                              $edge->node->runtime->seconds : null,
-                    'runtimeText' => isset($edge->node->runtime->displayableProperty->value->plainText) ?
-                                           $edge->node->runtime->displayableProperty->value->plainText : null,
-                    'rank' => isset($edge->currentRank) ?
-                                    $edge->currentRank : null,
+                    'title' => $edge->node->titleText->text ?? null,
+                    'imdbid' => isset($edge->node->id) ? str_replace('tt', '', $edge->node->id) : null,
+                    'year' => $edge->node->releaseYear->year ?? null,
+                    'runtimeSeconds' => $edge->node->runtime->seconds ?? null,
+                    'runtimeText' => $edge->node->runtime->displayableProperty->value->plainText ?? null,
+                    'rank' => $edge->currentRank ?? null,
                     'genre' => $genres,
-                    'rating' => isset($edge->node->ratingsSummary->aggregateRating) ?
-                                      $edge->node->ratingsSummary->aggregateRating : null,
-                    'votes' => isset($edge->node->ratingsSummary->voteCount) ?
-                                     $edge->node->ratingsSummary->voteCount : null,
+                    'rating' => $edge->node->ratingsSummary->aggregateRating ?? null,
+                    'votes' => $edge->node->ratingsSummary->voteCount ?? null,
                     'imgUrl' => $thumbUrl
                 );
             }
