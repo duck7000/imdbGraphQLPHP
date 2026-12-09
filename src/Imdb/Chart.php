@@ -515,20 +515,20 @@ EOF;
      * @note max 10 results! more is not possible
      * @note Thumbnail is set in config for the whole class, default 140x207
      * @return array
-     *      [weekendStartDate] 2024-11-29
-     *      [weekendEndDate] 2024-12-01
-     *      [titles] => Array()
-     *          [0] => Array()
-     *              [title]                  string
-     *              [id]                     string 13622970
-     *              [rating]                 float 7.1
-     *              [votes]                  int 17669
-     *              [LifetimeGrossAmount]    int 221000000
-     *              [LifetimeGrossCurrency]  string USD
-     *              [weekendGrossAmount]     int 135500000
-     *              [weekendGrossCurrency]   string USD
-     *              [weeksReleased]          int
-     *              [imgUrl]                 string
+     *      [weekendStartDate] string
+     *      [weekendEndDate] string
+     *      [titles] array
+     *          [0] array
+     *              [title]                  string|null
+     *              [id]                     string|null
+     *              [rating]                 float|null
+     *              [votes]                  int|null
+     *              [LifetimeGrossAmount]    int|null
+     *              [LifetimeGrossCurrency]  string|null
+     *              [weekendGrossAmount]     int|null
+     *              [weekendGrossCurrency]   string|null
+     *              [weeksReleased]          int|null
+     *              [imgUrl]                 string|null
      */
     public function topBoxOffice(): array
     {
@@ -577,61 +577,55 @@ query BoxOffice{
 }
 EOF;
         $data = $this->graphql->query($query, "BoxOffice");
-        if (!isset($data->boxOfficeWeekendChart)) {
-            return array();
-        }
-        if (isset($data->boxOfficeWeekendChart->entries) &&
-            is_array($data->boxOfficeWeekendChart->entries) &&
-            count($data->boxOfficeWeekendChart->entries) > 0
-           )
-        {
+        if (
+            isset($data->boxOfficeWeekendChart->entries)
+            && is_array($data->boxOfficeWeekendChart->entries)
+            && count($data->boxOfficeWeekendChart->entries) > 0
+        ) {
             foreach ($data->boxOfficeWeekendChart->entries as $edge) {
                 $thumbUrl = null;
                 if (!empty($edge->title->primaryImage->url)) {
                     $fullImageWidth = $edge->title->primaryImage->width;
                     $fullImageHeight = $edge->title->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->title->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $thumbUrl = $img . $parameter;
                 }
                 $weeks = null;
-                if (!empty($edge->title->releaseDate->day) &&
-                    !empty($edge->title->releaseDate->month) &&
-                    !empty($edge->title->releaseDate->year)
-                   )
-                {
-                    $startDate = $edge->title->releaseDate->month . '/' .
-                                 $edge->title->releaseDate->day . '/' .
-                                 $edge->title->releaseDate->year;
+                if (
+                    !empty($edge->title->releaseDate->day)
+                    && !empty($edge->title->releaseDate->month)
+                    && !empty($edge->title->releaseDate->year)
+                ) {
+                    $startDate = $edge->title->releaseDate->month
+                        . '/'
+                        . $edge->title->releaseDate->day
+                        . '/'
+                        . $edge->title->releaseDate->year;
                     $weeks = $this->datediffInWeeks($startDate, date('m/d/Y'));
                 }
                 $results[] = array(
-                    'title' => isset($edge->title->titleText->text) ?
-                                     $edge->title->titleText->text : null,
-                    'id' => isset($edge->title->id) ?
-                                  str_replace('tt', '', $edge->title->id) : null,
-                    'rating' => isset($edge->title->ratingsSummary->aggregateRating) ?
-                                      $edge->title->ratingsSummary->aggregateRating : null,
-                    'votes' => isset($edge->title->ratingsSummary->voteCount) ?
-                                     $edge->title->ratingsSummary->voteCount : null,
-                    'LifetimeGrossAmount' => isset($edge->title->lifetimeGross->total->amount) ?
-                                                   $edge->title->lifetimeGross->total->amount : null,
-                    'LifetimeGrossCurrency' => isset($edge->title->lifetimeGross->total->currency) ?
-                                                     $edge->title->lifetimeGross->total->currency : null,
-                    'weekendGrossAmount' => isset($edge->weekendGross->total->amount) ?
-                                                  $edge->weekendGross->total->amount : null,
-                    'weekendGrossCurrency' => isset($edge->weekendGross->total->currency) ?
-                                                    $edge->weekendGross->total->currency : null,
+                    'title' => $edge->title->titleText->text ?? null,
+                    'id' => isset($edge->title->id) ? str_replace('tt', '', $edge->title->id) : null,
+                    'rating' => $edge->title->ratingsSummary->aggregateRating ?? null,
+                    'votes' => $edge->title->ratingsSummary->voteCount ?? null,
+                    'LifetimeGrossAmount' => $edge->title->lifetimeGross->total->amount ?? null,
+                    'LifetimeGrossCurrency' => $edge->title->lifetimeGross->total->currency ?? null,
+                    'weekendGrossAmount' => $edge->weekendGross->total->amount ?? null,
+                    'weekendGrossCurrency' => $edge->weekendGross->total->currency ?? null,
                     'weeksReleased' => $weeks,
                     'imgUrl' => $thumbUrl
                 );
             }
         }
         $boxOfficeResults = array(
-            'weekendStartDate' => isset($data->boxOfficeWeekendChart->weekendStartDate) ?
-                                        $data->boxOfficeWeekendChart->weekendStartDate : null,
-            'weekendEndDate' => isset($data->boxOfficeWeekendChart->weekendEndDate) ?
-                                      $data->boxOfficeWeekendChart->weekendEndDate : null,
+            'weekendStartDate' => $data->boxOfficeWeekendChart->weekendStartDate ?? null,
+            'weekendEndDate' => $data->boxOfficeWeekendChart->weekendEndDate ?? null,
             'titles' => $results
         );
         return $boxOfficeResults;
