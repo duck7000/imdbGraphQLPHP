@@ -45,26 +45,26 @@ class Trailers extends MdbBase
     /**
      * Get the latest/recent trailers as seen on IMDb https://www.imdb.com/trailers/
      * @return array
-     *      [0]  array()
-     *          [videoId]                     string (without vi)
-     *          [titleId]                     string (without tt)
-     *          [title]                       string
-     *          [trailerCreateDate]           string  iso date) 2024-11-17T13:16:18.708Z
-     *          [trailerRuntime]              int     (in seconds!)
-     *          [playbackUrl]                 string  This url will playback in browser only)
-     *          [fullPlaybackUrls]  array()
-     *              [0]  array()
-     *                  [url]  string https://imdb-video.media-imdb.com/vi3115516185/1434659454657-dx9ykf-1564078123074.mp4
-     *                  [mimeType]  string MP4
-     *                  [definition]  string DEF_SD
-     *          [fullPreviewUrls]  array()
-     *              [0]  array()
-     *                  [url]  string 
-     *                  [mimeType]  string M3U8
-     *                  [definition]  string DEF_AUTO
-     *          [thumbnailUrl]                string (thumbnail (140x207) image of the title)
-     *          [releaseDate]                 string (date string: December 4, 2024)
-     *          [contentType]                 string  like Trailer Season 1 [OV]
+     *      [0] array
+     *          [videoId]                     string|null
+     *          [titleId]                     string|null
+     *          [title]                       string|null
+     *          [trailerCreateDate]           string|null
+     *          [trailerRuntime]              int|null (in seconds)
+     *          [playbackUrl]                 string|null  This url will playback in browser only
+     *          [fullPlaybackUrls] array
+     *              [0] array
+     *                  [url]           string|null
+     *                  [mimeType]      string|null
+     *                  [definition]    string|null
+     *          [fullPreviewUrls] array
+     *              [0] array
+     *                  [url]           string|null
+     *                  [mimeType]      string|null
+     *                  [definition]    string|null
+     *          [thumbnailUrl]                string|null
+     *          [releaseDate]                 string|null
+     *          [contentType]                 string|null
      */
     public function recentVideo(): array
     {
@@ -117,82 +117,73 @@ query RecentVideo {
 }
 EOF;
         $data = $this->graphql->query($query, "RecentVideo");
-        if (!isset($data->recentVideos)) {
-            return $recentVideoResults;
-        }
-        if (isset($data->recentVideos->videos) &&
-            is_array($data->recentVideos->videos) &&
-            count($data->recentVideos->videos) > 0
-           )
-        {
+        if (
+            isset($data->recentVideos->videos)
+            && is_array($data->recentVideos->videos)
+            && count($data->recentVideos->videos) > 0
+        ) {
             foreach ($data->recentVideos->videos as $edge) {
                 // fullPlaybackURLs
                 $fullPlaybackUrl = array();
-                if (isset($edge->playbackURLs) &&
-                    is_array($edge->playbackURLs) &&
-                    count($edge->playbackURLs) > 0
-                   )
-                {
+                if (
+                    isset($edge->playbackURLs)
+                    && is_array($edge->playbackURLs)
+                    && count($edge->playbackURLs) > 0
+                ) {
                     foreach ($edge->playbackURLs as $playbackUrl) {
                         if (!empty($playbackUrl->url)) {
                             $fullPlaybackUrl[] = array(
                                 'url' => $playbackUrl->url,
-                                'mimeType' => isset($playbackUrl->videoMimeType) ?
-                                                    $playbackUrl->videoMimeType : null,
-                                'definition' => isset($playbackUrl->videoDefinition) ?
-                                                      $playbackUrl->videoDefinition : null
+                                'mimeType' => $playbackUrl->videoMimeType ?? null,
+                                'definition' => $playbackUrl->videoDefinition ?? null
                             );
                         }
                     }
                 }
                 // fullPreviewURLs
                 $fullPreviewUrls = array();
-                if (isset($edge->previewURLs) &&
-                    is_array($edge->previewURLs) &&
-                    count($edge->previewURLs) > 0
-                   )
-                {
+                if (
+                    isset($edge->previewURLs)
+                    && is_array($edge->previewURLs)
+                    && count($edge->previewURLs) > 0
+                ) {
                     foreach ($edge->previewURLs as $previewUrl) {
                         if (!empty($previewUrl->url)) {
                             $fullPreviewUrls[] = array(
                                 'url' => $previewUrl->url,
-                                'mimeType' => isset($previewUrl->videoMimeType) ?
-                                                    $previewUrl->videoMimeType : null,
-                                'definition' => isset($previewUrl->videoDefinition) ?
-                                                      $previewUrl->videoDefinition : null
+                                'mimeType' => $previewUrl->videoMimeType ?? null,
+                                'definition' => $previewUrl->videoDefinition ?? null
                             );
                         }
                     }
                 }
                 $thumbUrl = null;
-                $videoId = isset($edge->id) ?
-                                 str_replace('vi', '', $edge->id) : null;
                 if (!empty($edge->primaryTitle->primaryImage->url)) {
                     $fullImageWidth = $edge->primaryTitle->primaryImage->width;
                     $fullImageHeight = $edge->primaryTitle->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->primaryTitle->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $thumbUrl = $img . $parameter;
                 }
                 $recentVideoResults[] = array(
-                    'videoId' => $videoId,
-                    'titleId' => isset($edge->primaryTitle->id) ?
-                                       str_replace('tt', '', $edge->primaryTitle->id) : null,
-                    'title' => isset($edge->primaryTitle->titleText->text) ?
-                                     $edge->primaryTitle->titleText->text : null,
-                    'trailerCreateDate' => isset($edge->createdDate) ?
-                                                 $edge->createdDate : null,
-                    'trailerRuntime' => isset($edge->runtime->value) ?
-                                              $edge->runtime->value : null,
-                    'playbackUrl' => !empty($videoId) ?
-                                     'https://www.imdb.com/video/vi' . $videoId . '/' : null,
+                    'videoId' => isset($edge->id) ? str_replace('vi', '', $edge->id) : null,
+                    'titleId' => isset($edge->primaryTitle->id)
+                        ? str_replace('tt', '', $edge->primaryTitle->id)
+                        : null,
+                    'title' => $edge->primaryTitle->titleText->text ?? null,
+                    'trailerCreateDate' => $edge->createdDate ?? null,
+                    'trailerRuntime' => $edge->runtime->value ?? null,
+                    'playbackUrl' => isset($edge->id) ? 'https://www.imdb.com/video/' . $edge->id . '/' : null,
                     'fullPlaybackUrls' => $fullPlaybackUrl,
                     'fullPreviewUrls' => $fullPreviewUrls,
                     'thumbnailUrl' => $thumbUrl,
-                    'releaseDate' => isset($edge->primaryTitle->releaseDate->displayableProperty->value->plainText) ?
-                                           $edge->primaryTitle->releaseDate->displayableProperty->value->plainText : null,
-                    'contentType' => isset($edge->name->value) ?
-                                           $edge->name->value : null
+                    'releaseDate' => $edge->primaryTitle->releaseDate->displayableProperty->value->plainText ?? null,
+                    'contentType' => $edge->name->value ?? null
                 );
             }
         }
