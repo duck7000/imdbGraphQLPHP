@@ -460,6 +460,14 @@ EOF;
     /**
      * Get person spouse(s)
      * @return array
+     *      [0] array
+     *          [imdb]      string|null
+     *          [name]      string|null
+     *          [dateText]  string|null e.g. June 19, 2011 - August 16, 2019
+     *          [comment] array
+     *              [0] string|null
+     *          [children]  int
+     *          [current]   bool
      */
     public function spouse(): array
     {
@@ -477,20 +485,6 @@ query Spouses(\$id: ID!) {
         }
       }
       timeRange {
-        fromDate {
-          dateComponents {
-            day
-            month
-            year
-          }
-        }
-        toDate {
-          dateComponents {
-            day
-            month
-            year
-          }
-        }
         displayableProperty {
           value {
             plainText
@@ -506,14 +500,11 @@ query Spouses(\$id: ID!) {
 }
 EOF;
             $data = $this->graphql->query($query, "Spouses", ["id" => "nm$this->imdbID"]);
-            if (!isset($data->name)) {
-                return $this->spouses;
-            }
-            if (isset($data->name->spouses) &&
-                is_array($data->name->spouses) &&
-                count($data->name->spouses) > 0
-               )
-            {
+            if (
+                isset($data->name->spouses)
+                && is_array($data->name->spouses)
+                && count($data->name->spouses) > 0
+            ) {
                 foreach ($data->name->spouses as $spouse) {
                     // Spouse id
                     $imdbId = null;
@@ -522,44 +513,14 @@ EOF;
                             $imdbId = str_replace('nm', '', $spouse->spouse->name->id);
                         }
                     }
-                    // From date
-                    $fromDateMonthInt = isset($spouse->timeRange->fromDate->dateComponents->month) ?
-                                              $spouse->timeRange->fromDate->dateComponents->month : null;
-                    $fromDateMonthName = null;
-                    if (!empty($fromDateMonthInt)) {
-                        $fromDateMonthName = date("F", mktime(0, 0, 0, $fromDateMonthInt, 10));
-                    }
-                    $fromDate = array(
-                        "day" => isset($spouse->timeRange->fromDate->dateComponents->day) ?
-                                       $spouse->timeRange->fromDate->dateComponents->day : null,
-                        "month" => $fromDateMonthName,
-                        "mon" => $fromDateMonthInt,
-                        "year" => isset($spouse->timeRange->fromDate->dateComponents->year) ?
-                                        $spouse->timeRange->fromDate->dateComponents->year : null
-                    );
-                    // To date
-                    $toDateMonthInt = isset($spouse->timeRange->toDate->dateComponents->month) ?
-                                            $spouse->timeRange->toDate->dateComponents->month : null;
-                    $toDateMonthName = null;
-                    if (!empty($toDateMonthInt)) {
-                        $toDateMonthName = date("F", mktime(0, 0, 0, $toDateMonthInt, 10));
-                    }
-                    $toDate = array(
-                        "day" => isset($spouse->timeRange->toDate->dateComponents->day) ?
-                                       $spouse->timeRange->toDate->dateComponents->day : null,
-                        "month" => $toDateMonthName,
-                        "mon" => $toDateMonthInt,
-                        "year" => isset($spouse->timeRange->toDate->dateComponents->year) ?
-                                        $spouse->timeRange->toDate->dateComponents->year : null
-                    );
                     // Comments and children
                     $comment = array();
                     $children = 0;
-                    if (isset($spouse->attributes) &&
-                        is_array($spouse->attributes) &&
-                        count($spouse->attributes) > 0
-                       )
-                    {
+                    if (
+                        isset($spouse->attributes)
+                        && is_array($spouse->attributes)
+                        && count($spouse->attributes) > 0
+                    ) {
                         foreach ($spouse->attributes as $key => $attribute) {
                             if (!empty($attribute->text)) {
                                 if (stripos($attribute->text, "child") !== false) {
@@ -572,12 +533,8 @@ EOF;
                     }
                     $this->spouses[] = array(
                         'imdb' => $imdbId,
-                        'name' => isset($spouse->spouse->asMarkdown->plainText) ?
-                                        $spouse->spouse->asMarkdown->plainText : null,
-                        'from' => $fromDate,
-                        'to' => $toDate,
-                        'dateText' => isset($spouse->timeRange->displayableProperty->value->plainText) ?
-                                            $spouse->timeRange->displayableProperty->value->plainText : null,
+                        'name' => $spouse->spouse->asMarkdown->plainText ?? null,
+                        'dateText' => $spouse->timeRange->displayableProperty->value->plainText ?? null,
                         'comment' => $comment,
                         'children' => $children,
                         'current' => $spouse->current
