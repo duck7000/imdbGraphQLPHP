@@ -46,22 +46,25 @@ class Calendar extends MdbBase
      * @param string $type This defines which type is returned, MOVIE, TV or TV_EPISODE
      * @param int $startDateOverride This defines the startDate override like +3 or -5 of default todays day
      * @param int $endDateOverride This defines the endDate override ending date in number of days, default + 1 year
-     * @param string $filter This defines if disablePopularityFilter is set or not, set to false shows all releases,
-     *      true only returns populair releases
+     * @param string $disablePopularityFilter true: show only popular results, false: shows all results
      * @return array categorized by release date ASC
-     *      [11-15-2024] => (array)
-     *          [0] => Array
-     *              [title] =>  (string) Red One
-     *              [imdbid] => (string) 14948432
-     *              [genres] => (array)
-     *                  [0] =>      (string) Action
-     *                  [1] =>      (string) Adventure
-     *              [cast] => Array
-     *                  [0] =>      (string) Dwayne Johnson
-     *                  [1] =>      (string) Chris Evans
-     *              [imgUrl] => (string) https://m.media-amazon.com/images/M/MV5Bc@._V1_QL75_SX50_CR0,0,140,207_.jpg
+     *      [11-15-2024] array
+     *          [0] array
+     *              [title]     string|null
+     *              [imdbid]    string|null
+     *              [genres]    array
+     *                  [0] string
+     *              [cast]      array
+     *                  [0] string
+     *              [imgUrl]    string|null
      */
-    public function comingSoon(string $region = "US", string $type = "MOVIE", int $startDateOverride = 0, int $endDateOverride = 0, string $filter = "true"): array
+    public function comingSoon(
+        string $region = "US",
+        string $type = "MOVIE",
+        int $startDateOverride = 0,
+        int $endDateOverride = 0,
+        string $disablePopularityFilter = "true"
+    ): array
     {
         $calendar = array();
         $startDate = date("Y-m-d");
