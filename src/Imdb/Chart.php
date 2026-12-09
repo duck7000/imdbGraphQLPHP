@@ -51,16 +51,16 @@ class Chart extends MdbBase
      *  TOP_250_ENGLISH (Top 250 English Feature List)
      *  TOP_250_TV      (Overall IMDb Top 250 TV List)
      * @return array
-     *      [0] => Array()
-     *              [title]              string Breaking Bad
-     *              [imdbid]             string 0903747
-     *              [year]               int 2008
-     *              [rank]               int 1
-     *              [rating]             float 9.5
-     *              [votes]              int 2178109
-     *              [runtimeSeconds]     int 2700
-     *              [runtimeText]        string 45m
-     *              [imgUrl]             string (140x207 set in config)
+     *      [0] array
+     *          [title]              string|null
+     *          [imdbid]             string|null
+     *          [year]               int|null
+     *          [rank]               int|null
+     *          [rating]             float|null
+     *          [votes]              int|null
+     *          [runtimeSeconds]     int|null
+     *          [runtimeText]        string|null
+     *          [imgUrl]             string|null (140x207 set in config)
      */
     public function top250Title(string $listType = "TOP_250"): array
     {
@@ -108,40 +108,34 @@ query Top250Title {
 }
 EOF;
         $data = $this->graphql->query($query, "Top250Title");
-        if (!isset($data->titleChartRankings)) {
-            return $top250TitleResults;
-        }
-        if (isset($data->titleChartRankings->edges) &&
-            is_array($data->titleChartRankings->edges) &&
-            count($data->titleChartRankings->edges) > 0
-           )
-        {
+        if (
+            isset($data->titleChartRankings->edges)
+            && is_array($data->titleChartRankings->edges)
+            && count($data->titleChartRankings->edges) > 0
+        ) {
             foreach ($data->titleChartRankings->edges as $edge) {
                 $thumbUrl = null;
                 if (!empty($edge->node->item->primaryImage->url)) {
                     $fullImageWidth = $edge->node->item->primaryImage->width;
                     $fullImageHeight = $edge->node->item->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->node->item->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $thumbUrl = $img . $parameter;
                 }
                 $top250TitleResults[] = array(
-                    'title' => isset($edge->node->item->titleText->text) ?
-                                     $edge->node->item->titleText->text : null,
-                    'imdbid' => isset($edge->node->item->id) ?
-                                      str_replace('tt', '', $edge->node->item->id) : null,
-                    'year' => isset($edge->node->item->releaseYear->year) ?
-                                    $edge->node->item->releaseYear->year : null,
-                    'rank' => isset($edge->node->item->ratingsSummary->topRanking->rank) ?
-                                    $edge->node->item->ratingsSummary->topRanking->rank : null,
-                    'rating' => isset($edge->node->item->ratingsSummary->aggregateRating) ?
-                                      $edge->node->item->ratingsSummary->aggregateRating : null,
-                    'votes' => isset($edge->node->item->ratingsSummary->voteCount) ?
-                                     $edge->node->item->ratingsSummary->voteCount : null,
-                    'runtimeSeconds' => isset($edge->node->item->runtime->seconds) ?
-                                              $edge->node->item->runtime->seconds : null,
-                    'runtimeText' => isset($edge->node->item->runtime->displayableProperty->value->plainText) ?
-                                           $edge->node->item->runtime->displayableProperty->value->plainText : null,
+                    'title' => $edge->node->item->titleText->text ?? null,
+                    'imdbid' => isset($edge->node->item->id) ? str_replace('tt', '', $edge->node->item->id) : null,
+                    'year' => $edge->node->item->releaseYear->year ?? null,
+                    'rank' => $edge->node->item->ratingsSummary->topRanking->rank ?? null,
+                    'rating' => $edge->node->item->ratingsSummary->aggregateRating ?? null,
+                    'votes' => $edge->node->item->ratingsSummary->voteCount ?? null,
+                    'runtimeSeconds' => $edge->node->item->runtime->seconds ?? null,
+                    'runtimeText' => $edge->node->item->runtime->displayableProperty->value->plainText ?? null,
                     'imgUrl' => $thumbUrl
                 );
             }
