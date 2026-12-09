@@ -193,8 +193,8 @@ EOF;
 
     /**
      * Get upcoming releases from big streaming providers for current month.
-     * See https://www.imdb.com/list/ls549391228/ (Netflix)
-     * @param string $listProviderId This is the streaming provider list id like "549391228" (without ls)
+     * @see https://www.imdb.com/list/ls549391228/ (Netflix)
+     * @param string $listProviderId This is the streaming provider list id (without ls)
      * Possible providerIds:
      *      549391228 (Netflix)
      *      549615961 (HBO MAX)
@@ -204,40 +204,30 @@ EOF;
      *      549641648 (Amazon Prime)
      *      549617029 (Paramount+)
      *      544306775 (TV and Streaming Calendar)
-     * @config class options: $streamSortBy, $streamSortOrder, $calendarThumbnailWidth, $calendarThumbnailHeight
+     * @config options: $streamSortBy, $streamSortOrder, $calendarThumbnailWidth, $calendarThumbnailHeight
      * @return array
-     *  [listId]                  string 549391228 (without ls)
-     *  [listName]                string What's New on Netflix in November 2024
-     *  [listCreateDate]          string   2024-10-23T21:14:59Z
-     *  [listLastModifiedDate ]   string   2024-10-23T21:42:30Z
-     *  [items]  Array()
-     *      [0]  Array()
-     *          [id]              string 33130884 (without tt)
-     *          [title]           string Barbie Mysteries: The Great Horse Chase
-     *          [type]            string TV Series
-     *          [year]            int 2024
-     *          [description]     string Season 1 Available November 1
-     *          [runtime]         int 1320 (Seconds!)
-     *          [rating]          float 6.7
-     *          [votes]           int 36
-     *          [metacritic]      int 75
-     *          [plot]            string Barbie "Brooklyn" Roberts and Barbie "Malibu" Roberts embark on an adventure-packed journey across Europe to rescue two stolen horses.
-     *          [thumbUrl]        string https://m.media-amazon.com/images/M/MV5BOTg3MDg2ZTYtMjgzNy00MmViLWJjOWItYzQ4YWNmOWQ1ZGM0XkEyXkFqcGc@._V1_QL75_SX140_CR0,2,140,207_.jpg
-     *          [credits]  Array() categorized by index like Stars and Director max 3 elements in each category
-     *              [Director]  Array()
-     *                  [0]  Array()
-     *                      [nameId]  string 4638466 (without nm)
-     *                      [name]    string Joanna Pardos
-     *              [Stars]  Array()
-     *                  [0]  Array()
-     *                      [nameId]  string 0046033 (without nm)
-     *                      [name]    string Diedrich Bader
-     *                  [1]  Array()
-     *                      [nameId]  string 1312566 (without nm)
-     *                      [name]    string Kari Wahlgren
-     *                  [2]  Array()
-     *                      [nameId]  string 1293885 (without nm)
-     *                      [name]    string Bobby Moynihan
+     *      [listId]                  string|null
+     *      [listName]                string|null
+     *      [listCreateDate]          string|null
+     *      [listLastModifiedDate ]   string|null
+     *      [items] array
+     *          [0] array
+     *              [id]              string|null
+     *              [title]           string|null
+     *              [type]            string|null
+     *              [year]            int|null
+     *              [description]     string|null
+     *              [runtime]         int|null (in seconds)
+     *              [rating]          float|null
+     *              [votes]           int|null
+     *              [metacritic]      int|null
+     *              [plot]            string|null
+     *              [thumbUrl]        string|null
+     *              [credits] array
+     *                  [Stars] array
+     *                      [0] array
+     *                          [nameId]  string|null
+     *                          [name]    string|null
      */
     public function comingSoonStreaming(string $listProviderId): array
     {
@@ -321,24 +311,25 @@ query ComingSoonStreaming {
 }
 EOF;
         $data = $this->graphql->query($query, "ComingSoonStreaming", ["id" => "ls$listProviderId"]);
-        if (!isset($data->list)) {
-            return $calendarStreaming;
-        }
-        if (isset($data->list->items->edges) &&
-            is_array($data->list->items->edges) &&
-            count($data->list->items->edges) > 0
-           )
-        {
+        if (
+            isset($data->list->items->edges)
+            && is_array($data->list->items->edges)
+            && count($data->list->items->edges) > 0
+        ) {
             $items = array();
             foreach ($data->list->items->edges as $edge) {
-
                 // image url
                 $imgUrl = null;
                 if (!empty($edge->node->item->primaryImage->url)) {
                     $fullImageWidth = $edge->node->item->primaryImage->width;
                     $fullImageHeight = $edge->node->item->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->node->item->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $imgUrl = $img . $parameter;
                 }
 
@@ -346,14 +337,14 @@ EOF;
                 $credits = array();
                 if (!empty($edge->node->item->principalCredits)) {
                     foreach ($edge->node->item->principalCredits as $principalCredit) {
-                        $category = $principalCredit->category->text;
+                        $category = $principalCredit->category->text ?? 'unknown';
                         $temp = array();
                         foreach ($principalCredit->credits as $credit) {
                             $temp[] = array(
-                                'nameId' => isset($credit->name->id) ?
-                                                  str_replace('nm', '', $credit->name->id) : null,
-                                'name' => isset($credit->name->nameText->text) ?
-                                                $credit->name->nameText->text : null
+                                'nameId' => isset($credit->name->id)
+                                    ? str_replace('nm', '', $credit->name->id)
+                                    : null,
+                                'name' => $credit->name->nameText->text ?? null
                             );
                         }
                         $credits[$category] = $temp;
@@ -361,40 +352,26 @@ EOF;
                 }
 
                 $items[] = array(
-                    'id' => isset($edge->node->item->id) ?
-                                  str_replace('tt', '', $edge->node->item->id) : null,
-                    'title' => isset($edge->node->item->titleText->text) ?
-                                     $edge->node->item->titleText->text : null,
-                    'type' => isset($edge->node->item->titleType->text) ?
-                                    $edge->node->item->titleType->text : null,
-                    'year' => isset($edge->node->item->releaseYear->year) ?
-                                    $edge->node->item->releaseYear->year : null,
-                    'description' => isset($edge->node->description->originalText->plainText) ?
-                                           $edge->node->description->originalText->plainText : null,
-                    'runtime' => isset($edge->node->item->runtime->seconds) ?
-                                       $edge->node->item->runtime->seconds : null,
-                    'rating' => isset($edge->node->item->ratingsSummary->aggregateRating) ?
-                                      $edge->node->item->ratingsSummary->aggregateRating : null,
-                    'votes' => isset($edge->node->item->ratingsSummary->voteCount) ?
-                                     $edge->node->item->ratingsSummary->voteCount : null,
-                    'metacritic' => isset($edge->node->item->metacritic->metascore->score) ?
-                                          $edge->node->item->metacritic->metascore->score : null,
-                    'plot' => isset($edge->node->item->plot->plotText->plainText) ?
-                                    $edge->node->item->plot->plotText->plainText : null,
+                    'id' => isset($edge->node->item->id) ? str_replace('tt', '', $edge->node->item->id) : null,
+                    'title' => $edge->node->item->titleText->text ?? null,
+                    'type' => $edge->node->item->titleType->text ?? null,
+                    'year' => $edge->node->item->releaseYear->year ?? null,
+                    'description' => $edge->node->description->originalText->plainText ?? null,
+                    'runtime' => $edge->node->item->runtime->seconds ?? null,
+                    'rating' => $edge->node->item->ratingsSummary->aggregateRating ?? null,
+                    'votes' => $edge->node->item->ratingsSummary->voteCount ?? null,
+                    'metacritic' => $edge->node->item->metacritic->metascore->score ?? null,
+                    'plot' => $edge->node->item->plot->plotText->plainText ?? null,
                     'thumbUrl' => $imgUrl,
                     'credits' => $credits
                 );
             }
         }
         $calendarStreaming = array(
-            'listId' => isset($data->list->id) ?
-                              str_replace('ls', '', $data->list->id) : null,
-            'listName' => isset($data->list->name->originalText) ?
-                                $data->list->name->originalText : null,
-            'listCreateDate' => isset($data->list->createdDate) ?
-                                      $data->list->createdDate : null,
-            'listLastModifiedDate ' => isset($data->list->lastModifiedDate) ?
-                                             $data->list->lastModifiedDate : null,
+            'listId' => isset($data->list->id) ? str_replace('ls', '', $data->list->id) : null,
+            'listName' => $data->list->name->originalText ?? null,
+            'listCreateDate' => $data->list->createdDate ?? null,
+            'listLastModifiedDate ' => $data->list->lastModifiedDate ?? null,
             'items' => $items
         );
         return $calendarStreaming;
@@ -407,7 +384,11 @@ EOF;
      */
     private function buildDateString(array $dateParts): string|false
     {
-        if (!empty($dateParts['month']) && !empty($dateParts['day']) && !empty($dateParts['year'])) {
+        if (
+            !empty($dateParts['month'])
+            && !empty($dateParts['day'])
+            && !empty($dateParts['year'])
+        ) {
             return $dateParts['month'] . '-' .
                    $dateParts['day'] . '-' .
                    $dateParts['year'];
