@@ -193,26 +193,26 @@ EOF;
     /**
      * Get trending trailers as seen on IMDb https://www.imdb.com/trailers/
      * @return array
-     *      [0]  array()
-     *          [videoId]                     string (without vi)
-     *          [titleId]                     string (without tt)
-     *          [title]                       string
-     *          [trailerCreateDate]           string  iso date) 2024-11-17T13:16:18.708Z
-     *          [trailerRuntime]              int     (in seconds!)
-     *          [playbackUrl]                 string  This url will playback in browser only)
-     *          [fullPlaybackUrls]  array()
-     *              [0]  array()
-     *                  [url]  string https://imdb-video.media-imdb.com/vi3115516185/1434659454657-dx9ykf-1564078123074.mp4
-     *                  [mimeType]  string MP4
-     *                  [definition]  string DEF_SD
-     *          [fullPreviewUrls]  array()
-     *              [0]  array()
-     *                  [url]  string 
-     *                  [mimeType]  string M3U8
-     *                  [definition]  string DEF_AUTO
-     *          [thumbnailUrl]                string (thumbnail (140x207) image of the title)
-     *          [releaseDate]                 string (date string: December 4, 2024)
-     *          [contentType]                 string  like Trailer Season 1 [OV]
+     *      [0] array
+     *          [videoId]                     string|null
+     *          [titleId]                     string|null
+     *          [title]                       string|null
+     *          [trailerCreateDate]           string|null
+     *          [trailerRuntime]              int|null (in seconds)
+     *          [playbackUrl]                 string|null  This url will playback in browser only
+     *          [fullPlaybackUrls] array
+     *              [0] array
+     *                  [url]           string|null
+     *                  [mimeType]      string|null
+     *                  [definition]    string|null
+     *          [fullPreviewUrls] array
+     *              [0] array
+     *                  [url]           string|null
+     *                  [mimeType]      string|null
+     *                  [definition]    string|null
+     *          [thumbnailUrl]                string|null
+     *          [releaseDate]                 string|null
+     *          [contentType]                 string|null
      */
     public function trendingVideo(): array
     {
@@ -270,34 +270,31 @@ query TrendingVideo {
 }
 EOF;
         $data = $this->graphql->query($query, "TrendingVideo");
-        if (!isset($data->trendingTitles)) {
-            return $trendingVideoResults;
-        }
-        if (isset($data->trendingTitles->titles) &&
-            is_array($data->trendingTitles->titles) &&
-            count($data->trendingTitles->titles) > 0
-           )
-        {
+        if (
+            isset($data->trendingTitles->titles)
+            && is_array($data->trendingTitles->titles)
+            && count($data->trendingTitles->titles) > 0
+        ) {
             foreach ($data->trendingTitles->titles as $edge) {
                 // full playback and preview URLs
                 $fullPlaybackUrls = array();
                 $fullPreviewUrls = array();
-                if (isset($edge->videoStrip->edges) &&
-                    is_array($edge->videoStrip->edges) &&
-                    count($edge->videoStrip->edges) > 0
-                   )
-                {
+                if (
+                    isset($edge->videoStrip->edges)
+                    && is_array($edge->videoStrip->edges)
+                    && count($edge->videoStrip->edges) > 0
+                ) {
                     foreach ($edge->videoStrip->edges as $videos) {
-                        if (isset($videos->node->playbackURLs) &&
-                            is_array($videos->node->playbackURLs) &&
-                            count($videos->node->playbackURLs) > 0
-                           )
-                        {
-                            if (isset($videos->node->id) &&
-                                isset($edge->latestTrailer->id) &&
-                                $videos->node->id !== $edge->latestTrailer->id
-                               )
-                            {
+                        if (
+                            isset($videos->node->playbackURLs)
+                            && is_array($videos->node->playbackURLs)
+                            && count($videos->node->playbackURLs) > 0
+                        ) {
+                            if (
+                                isset($videos->node->id)
+                                && isset($edge->latestTrailer->id)
+                                && $videos->node->id !== $edge->latestTrailer->id
+                            ) {
                                 continue;
                             }
                             //playback Urls
@@ -305,10 +302,8 @@ EOF;
                                 if (!empty($playbackUrl->url)) {
                                     $fullPlaybackUrls[] = array(
                                         'url' => $playbackUrl->url,
-                                        'mimeType' => isset($playbackUrl->videoMimeType) ?
-                                                            $playbackUrl->videoMimeType : null,
-                                        'definition' => isset($playbackUrl->videoDefinition) ?
-                                                              $playbackUrl->videoDefinition : null
+                                        'mimeType' => $playbackUrl->videoMimeType ?? null,
+                                        'definition' => $playbackUrl->videoDefinition ?? null
                                     );
                                 }
                             }
@@ -317,10 +312,8 @@ EOF;
                                 if (!empty($previewUrl->url)) {
                                     $fullPreviewUrls[] = array(
                                         'url' => $previewUrl->url,
-                                        'mimeType' => isset($previewUrl->videoMimeType) ?
-                                                            $previewUrl->videoMimeType : null,
-                                        'definition' => isset($previewUrl->videoDefinition) ?
-                                                              $previewUrl->videoDefinition : null
+                                        'mimeType' => $previewUrl->videoMimeType ?? null,
+                                        'definition' => $previewUrl->videoDefinition ?? null
                                     );
                                 }
                             }
@@ -328,37 +321,34 @@ EOF;
                     }
                 }
                 $thumbUrl = null;
-                $videoId = isset($edge->latestTrailer->id) ?
-                                 str_replace('vi', '', $edge->latestTrailer->id) : null;
-                if (empty($videoId)) {
-                    continue;
-                }
                 if (!empty($edge->primaryImage->url)) {
                     $fullImageWidth = $edge->primaryImage->width;
                     $fullImageHeight = $edge->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $thumbUrl = $img . $parameter;
                 }
                 $trendingVideoResults[] = array(
-                    'videoId' => $videoId,
-                    'titleId' => isset($edge->id) ?
-                                       str_replace('tt', '', $edge->id) : null,
-                    'title' => isset($edge->titleText->text) ?
-                                     $edge->titleText->text : null,
-                    'trailerCreateDate' => isset($edge->latestTrailer->createdDate) ?
-                                                 $edge->latestTrailer->createdDate : null,
-                    'trailerRuntime' => isset($edge->latestTrailer->runtime->value) ?
-                                              $edge->latestTrailer->runtime->value : null,
-                    'playbackUrl' => !empty($videoId) ?
-                                            'https://www.imdb.com/video/vi' . $videoId . '/' : null,
+                    'videoId' => isset($edge->latestTrailer->id)
+                        ? str_replace('vi', '', $edge->latestTrailer->id)
+                        : null,
+                    'titleId' => isset($edge->id) ? str_replace('tt', '', $edge->id) : null,
+                    'title' => $edge->titleText->text ?? null,
+                    'trailerCreateDate' => $edge->latestTrailer->createdDate ?? null,
+                    'trailerRuntime' => $edge->latestTrailer->runtime->value ?? null,
+                    'playbackUrl' => isset($edge->latestTrailer->id)
+                        ? 'https://www.imdb.com/video/' . $edge->latestTrailer->id . '/'
+                        : null,
                     'fullPlaybackUrls' => $fullPlaybackUrls,
                     'fullPreviewUrls' => $fullPreviewUrls,
                     'thumbnailUrl' => $thumbUrl,
-                    'releaseDate' => isset($edge->releaseDate->displayableProperty->value->plainText) ?
-                                           $edge->releaseDate->displayableProperty->value->plainText : null,
-                    'contentType' => isset($edge->latestTrailer->name->value) ?
-                                           $edge->latestTrailer->name->value : null
+                    'releaseDate' => $edge->releaseDate->displayableProperty->value->plainText ?? null,
+                    'contentType' => $edge->latestTrailer->name->value ?? null
                 );
             }
         }
