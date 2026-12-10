@@ -23,12 +23,12 @@ class KeywordSearch extends MdbBase
      * Search IMDb for titles matching $keywords
      * @param string $keywords input keywords, ("nihilism" or "sex drugs")
      * @return array
-     *      [nihilism]
-     *          [keywordId]     string  0022341 (without kw)
-     *          [totalTitles]   int     517
-     *      [referenceToNihilism]
-     *          [keywordId]     string  0467796
-     *          [totalTitles]   int     1
+     *      [nihilism] array
+     *          [keywordId]     string|null
+     *          [totalTitles]   int|null
+     *      [referenceToNihilism] array
+     *          [keywordId]     string|null
+     *          [totalTitles]   int|null
      */
     public function searchKeyword(string $keywords): array
     {
@@ -68,26 +68,22 @@ query SearchKeyword {
 }
 EOF;
         $data = $this->graphql->query($query, "SearchKeyword");
-        if (!isset($data->mainSearch)) {
-            return $results;
-        }
-        if (isset($data->mainSearch->edges) &&
-            is_array($data->mainSearch->edges) &&
-            count($data->mainSearch->edges) > 0
-           )
-        {
+        if (
+            isset($data->mainSearch->edges)
+            && is_array($data->mainSearch->edges)
+            && count($data->mainSearch->edges) > 0
+        ) {
             foreach ($data->mainSearch->edges as $key => $edge) {
-                $keywordText = isset($edge->node->entity->text->text) ?
-                                     $edge->node->entity->text->text : null;
+                $keywordText = $edge->node->entity->text->text ?? null;
                 if (empty($keywordText)) {
                     continue;
                 }
                 $keywordText = lcfirst(str_replace(' ', '', ucwords($keywordText, ' ')));
                 $results[$keywordText] = array(
-                    'keywordId' => isset($edge->node->entity->id) ?
-                                         str_replace('kw', '', $edge->node->entity->id) : null,
-                    'totalTitles' => isset($edge->node->entity->titles->total) ?
-                                           $edge->node->entity->titles->total : null
+                    'keywordId' => isset($edge->node->entity->id)
+                        ? str_replace('kw', '', $edge->node->entity->id)
+                        : null,
+                    'totalTitles' => $edge->node->entity->titles->total ?? null
                 );
             }
         }
