@@ -35,45 +35,44 @@ class Company extends MdbBase
 
     /**
      * Get all info about a specific company (only freely available info)
-     * @note PrimaryImage and bio is available but returns always null so those are not included.
+     * @note PrimaryImage and bio is available but returns always null so those are not included
      * @param string $companyId company ID from CompanySearch class
      * @return array
-     *      [0] Array()
-     *              [id]             string (without co)
-     *              [name]           string
-     *              [country]        string
-     *              [meterRanking]   array()
-     *                  [currentRank]        int 3622
-     *                  [changeDirection]    string DOWN
-     *                  [difference]         int 1707
-     *              [type]           array()
-     *                  [0] string Distributor
-     *                  [1] string Production
-     *              [keyStaff]       array()
-     *                  [0] array()
-     *                      [id]     string 3280279
-     *                      [name]   string Ciaran Michael Vejby
-     *                      [employments] array()
-     *                          [0] array()
-     *                              [employmentTitle] string Editorial Department
-     *                              [occupation]      string Editorial Department
-     *                              [branch]          string
-     *              [knownFor]       array()
-     *                  [0] array()
-     *                      [id]     string 0993840
-     *                      [name]   string Army of the dead
-     *                      [jobs]   array()
-     *                          [0] array()
-     *                              [category] string Other Companies
-     *                              [job]      string Music
-     *                      [countries]   array()
-     *                          [0] string World-wide
-     *                      [year]      int
-     *                      [endYear]   int
-     *              [affiliations]   array()
-     *                  [0] array()
-     *                      [companyName] string Warner Bros. Entertainment
-     *                      [description] string Also Known As
+     *      [0] array
+     *          [id]             string (without co)
+     *          [name]           string
+     *          [country]        string
+     *          [meterRanking] array
+     *              [currentRank]        int 3622
+     *              [changeDirection]    string DOWN
+     *              [difference]         int 1707
+     *          [type] array
+     *              [0] string Distributor
+     *          [keyStaff] array
+     *              [0] array
+     *                  [id]     string 3280279
+     *                  [name]   string Ciaran Michael Vejby
+     *                  [employments] array
+     *                      [0] array
+     *                          [employmentTitle] string Editorial Department
+     *                          [occupation]      string Editorial Department
+     *                          [branch]          string
+     *          [knownFor] array
+     *              [0] array
+     *                  [id]     string 0993840
+     *                  [name]   string Army of the dead
+     *                  [jobs] array
+     *                      [0] array
+     *                          [category] string Other Companies
+     *                          [job]      string Music
+     *                  [countries] array
+     *                      [0] string World-wide
+     *                  [year]      int
+     *                  [endYear]   int
+     *          [affiliations] array
+     *              [0] array
+     *                  [companyName] string Warner Bros. Entertainment
+     *                  [description] string Also Known As
      */
     public function companyInfo(string $companyId): array
     {
@@ -189,20 +188,17 @@ EOF;
                 if (!empty($staff->node->summary->employment)) {
                     foreach ($staff->node->summary->employment as $list) {
                         $employments[] = array(
-                            'employmentTitle' => isset($list->title->text) ?
-                                                       $list->title->text : null,
-                            'occupation' => isset($list->occupation->text) ?
-                                                  $list->occupation->text : null,
-                            'branch' => isset($list->branch->text) ?
-                                              $list->branch->text : null
+                            'employmentTitle' => $list->title->text ?? null,
+                            'occupation' => $list->occupation->text ?? null,
+                            'branch' => $list->branch->text ?? null
                         );
                     }
                 }
                 $keyStaff[] = array(
-                    'id' => isset($staff->node->name->id) ?
-                                  str_replace('nm', '', $staff->node->name->id) : null,
-                    'name' => isset($staff->node->name->nameText->text) ?
-                                    $staff->node->name->nameText->text : null,
+                    'id' => isset($staff->node->name->id)
+                        ? str_replace('nm', '', $staff->node->name->id)
+                        : null,
+                    'name' => $staff->node->name->nameText->text ?? null,
                     'employments' => $employments
                 );
             }
@@ -216,10 +212,8 @@ EOF;
                 if (!empty($title->node->summary->jobs)) {
                     foreach ($title->node->summary->jobs as $job) {
                         $jobs[] = array(
-                            'category' => isset($job->category->text) ?
-                                                $job->category->text : null,
-                            'job' => isset($job->job->text) ?
-                                           $job->job->text : null
+                            'category' => $job->category->text ?? null,
+                            'job' => $job->job->text ?? null
                         );
                     }
                 }
@@ -233,16 +227,14 @@ EOF;
                     }
                 }
                 $knownFor[] = array(
-                    'id' => isset($title->node->title->id) ?
-                                  str_replace('tt', '', $title->node->title->id) : null,
-                    'name' => isset($title->node->title->titleText->text) ?
-                                    $title->node->title->titleText->text : null,
+                    'id' => isset($title->node->title->id)
+                        ? str_replace('tt', '', $title->node->title->id)
+                        : null,
+                    'name' => $title->node->title->titleText->text ?? null,
                     'jobs' =>  $jobs,
                     'countries' => $countries,
-                    'year' => isset($title->node->summary->yearRange->year) ?
-                                    $title->node->summary->yearRange->year : null,
-                    'endYear' => isset($title->node->summary->yearRange->endYear) ?
-                                       $title->node->summary->yearRange->endYear : null
+                    'year' => $title->node->summary->yearRange->year ?? null,
+                    'endYear' => $title->node->summary->yearRange->endYear ?? null
                 );
             }
         }
@@ -251,10 +243,8 @@ EOF;
         if (!empty($data->company->affiliations->edges)) {
             foreach ($data->company->affiliations->edges as $affiliation) {
                     $affiliations[] = array(
-                        'companyName' => isset($affiliation->node->company->companyText->text) ?
-                                               $affiliation->node->company->companyText->text : null,
-                        'description' => isset($affiliation->node->text) ?
-                                               $affiliation->node->text : null
+                        'companyName' => $affiliation->node->company->companyText->text ?? null,
+                        'description' => $affiliation->node->text ?? null
                     );
             }
         }
@@ -263,20 +253,15 @@ EOF;
         if (!empty($data->company->meterRanking->currentRank)) {
             $meterRanking = array(
                 'currentRank' => $data->company->meterRanking->currentRank,
-                'changeDirection' => isset($data->company->meterRanking->rankChange->changeDirection) ?
-                                           $data->company->meterRanking->rankChange->changeDirection : null,
-                'difference' => isset($data->company->meterRanking->rankChange->difference) ?
-                                      $data->company->meterRanking->rankChange->difference : null
+                'changeDirection' => $data->company->meterRanking->rankChange->changeDirection ?? null,
+                'difference' => $data->company->meterRanking->rankChange->difference ?? null
             );
         }
         // Results
         $companyResults = array(
-            'id' => isset($data->company->id) ?
-                          str_replace('co', '', $data->company->id) : null,
-            'name' => isset($data->company->companyText->text) ?
-                            $data->company->companyText->text : null,
-            'country' => isset($data->company->country->text) ?
-                               $data->company->country->text : null,
+            'id' => isset($data->company->id) ? str_replace('co', '', $data->company->id) : null,
+            'name' => $data->company->companyText->text ?? null,
+            'country' => $data->company->country->text ?? null,
             'meterRanking' => $meterRanking,
             'type' => $companyTypes,
             'keyStaff' => $keyStaff,
