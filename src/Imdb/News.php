@@ -44,7 +44,7 @@ class News extends MdbBase
     /**
      * Get the latest news list for Movie, tv, top, celebrity or indie
      * @note Thumbnail size = fixed 500x281
-     * @note max 250 items are returned, this covers about a year
+     * @note max 250 items are returned, more is not possible
      * @param string $listType determines which list to return
      * possible values for $listType:
      *      CELEBRITY
@@ -53,16 +53,16 @@ class News extends MdbBase
      *      TOP
      *      TV
      * @return array
-     *      [0]  Array()
-     *          [id]              string (without ni)
-     *          [title]           string news item title
-     *          [author]          string
-     *          [date]            string iso date string
-     *          [extUrl]          string
-     *          [exturlLabel]     string label used for extUrl
-     *          [textHtml]        string
-     *          [textText]        string
-     *          [thumbnailUrl]    string
+     *      [0] array
+     *          [id]              string|null
+     *          [title]           string|null
+     *          [author]          string|null
+     *          [date]            string|null
+     *          [extUrl]          string|null
+     *          [exturlLabel]     string|null
+     *          [textHtml]        string|null
+     *          [textText]        string|null
+     *          [thumbnailUrl]    string|null
      */
     public function newsList(string $listType = "MOVIE"): array
     {
@@ -99,40 +99,34 @@ query News{
 }
 EOF;
         $data = $this->graphql->query($query, "News");
-        if (!isset($data->news)) {
-            return $newsListItems;
-        }
-        if (isset($data->news->edges) &&
-            is_array($data->news->edges) &&
-            count($data->news->edges) > 0
-           )
-        {
+        if (
+            isset($data->news->edges)
+            && is_array($data->news->edges)
+            && count($data->news->edges) > 0
+        ) {
             foreach ($data->news->edges as $edge) {
                 $thumbUrl = null;
                 if (!empty($edge->node->image->url)) {
                     $fullImageWidth = $edge->node->image->width;
                     $fullImageHeight = $edge->node->image->height;
                     $img = str_replace('.jpg', '', $edge->node->image->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $thumbUrl = $img . $parameter;
                 }
                 $newsListItems[] = array(
-                    'id' => isset($edge->node->id) ?
-                                  str_replace('ni', '', $edge->node->id) : null,
-                    'title' => isset($edge->node->articleTitle->plainText) ?
-                                     $edge->node->articleTitle->plainText : null,
-                    'author' => isset($edge->node->byline) ?
-                                      $edge->node->byline : null,
-                    'date' => isset($edge->node->date) ?
-                                    $edge->node->date : null,
-                    'extUrl' => isset($edge->node->externalUrl) ?
-                                      $edge->node->externalUrl : null,
-                    'exturlLabel' => isset($edge->node->source->homepage->label) ?
-                                           $edge->node->source->homepage->label : null,
-                    'textHtml' => isset($edge->node->text->plaidHtml) ?
-                                        $edge->node->text->plaidHtml : null,
-                    'textText' => isset($edge->node->text->plainText) ?
-                                        $edge->node->text->plainText : null,
+                    'id' => isset($edge->node->id) ? str_replace('ni', '', $edge->node->id) : null,
+                    'title' => $edge->node->articleTitle->plainText ?? null,
+                    'author' => $edge->node->byline ?? null,
+                    'date' => $edge->node->date ?? null,
+                    'extUrl' => $edge->node->externalUrl ?? null,
+                    'exturlLabel' => $edge->node->source->homepage->label ?? null,
+                    'textHtml' => $edge->node->text->plaidHtml ?? null,
+                    'textText' => $edge->node->text->plainText ?? null,
                     'thumbnailUrl' => $thumbUrl
                 );
             }
