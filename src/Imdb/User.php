@@ -47,6 +47,21 @@ class User extends MdbBase
     /**
      * Get public predefind watch_list of a User Id
      * @return array
+     *      [id]                    string|null
+     *      [name]                  string|null
+     *      [createdDate]           string|null
+     *      [lastModifiedDate]      string|null
+     *      [listTypeId]            string|null
+     *      [authorId]              string|null
+     *      [authorNickName]        string|null
+     *      [items] array
+     *          [0] array
+     *              [id]                string|null
+     *              [title]             string|null
+     *              [createdDate]       string|null
+     *              [lastModifiedDate]  string|null
+     *              [titleType]         string|null
+     *              [thumb]             string|null
      */
     public function watch(): array
     {
@@ -57,6 +72,21 @@ class User extends MdbBase
     /**
      * Get public predefind favorite_actors list of a User Id
      * @return array
+     *      [id]                    string|null
+     *      [name]                  string|null
+     *      [createdDate]           string|null
+     *      [lastModifiedDate]      string|null
+     *      [listTypeId]            string|null
+     *      [authorId]              string|null
+     *      [authorNickName]        string|null
+     *      [items] array
+     *          [0] array
+     *              [id]                string|null
+     *              [title]             string|null
+     *              [createdDate]       string|null
+     *              [lastModifiedDate]  string|null
+     *              [titleType]         string|null
+     *              [thumb]             string|null
      */
     public function favoriteActors(): array
     {
@@ -67,6 +97,21 @@ class User extends MdbBase
     /**
      * Get public predefind not_interested list of a User Id
      * @return array
+     *      [id]                    string|null
+     *      [name]                  string|null
+     *      [createdDate]           string|null
+     *      [lastModifiedDate]      string|null
+     *      [listTypeId]            string|null
+     *      [authorId]              string|null
+     *      [authorNickName]        string|null
+     *      [items] array
+     *          [0] array
+     *              [id]                string|null
+     *              [title]             string|null
+     *              [createdDate]       string|null
+     *              [lastModifiedDate]  string|null
+     *              [titleType]         string|null
+     *              [thumb]             string|null
      */
     public function notInterested(): array
     {
@@ -77,6 +122,21 @@ class User extends MdbBase
     /**
      * Get public predefind seen list of a User Id
      * @return array
+     *      [id]                    string|null
+     *      [name]                  string|null
+     *      [createdDate]           string|null
+     *      [lastModifiedDate]      string|null
+     *      [listTypeId]            string|null
+     *      [authorId]              string|null
+     *      [authorNickName]        string|null
+     *      [items] array
+     *          [0] array
+     *              [id]                string|null
+     *              [title]             string|null
+     *              [createdDate]       string|null
+     *              [lastModifiedDate]  string|null
+     *              [titleType]         string|null
+     *              [thumb]             string|null
      */
     public function seen(): array
     {
@@ -87,6 +147,30 @@ class User extends MdbBase
     /**
      * Get public user defined Titles list of a User Id
      * @return array
+     *      [0] array
+     *          [id]                    string|null
+     *          [name]                  string|null
+     *          [createdDate]           string|null
+     *          [lastModifiedDate]      string|null
+     *          [listTypeId]            string|null
+     *          [authorId]              string|null
+     *          [authorNickName]        string|null
+     *          [items] array
+     *              [names] array
+     *                  [0] array
+     *                      [id]                string|null
+     *                      [name]              string|null
+     *                      [createdDate]       string|null
+     *                      [lastModifiedDate]  string|null
+     *                      [thumb]             string|null
+     *              [titles] array
+     *                  [0] array
+     *                      [id]                string|null
+     *                      [title]             string|null
+     *                      [createdDate]       string|null
+     *                      [lastModifiedDate]  string|null
+     *                      [titleType]         string|null
+     *                      [thumb]             string|null
      */
     public function userTitles(): array
     {
@@ -97,6 +181,30 @@ class User extends MdbBase
     /**
      * Get public user defined People list of a User Id
      * @return array
+     *      [0] array
+     *          [id]                    string|null
+     *          [name]                  string|null
+     *          [createdDate]           string|null
+     *          [lastModifiedDate]      string|null
+     *          [listTypeId]            string|null
+     *          [authorId]              string|null
+     *          [authorNickName]        string|null
+     *          [items] array
+     *              [names] array
+     *                  [0] array
+     *                      [id]                string|null
+     *                      [name]              string|null
+     *                      [createdDate]       string|null
+     *                      [lastModifiedDate]  string|null
+     *                      [thumb]             string|null
+     *              [titles] array
+     *                  [0] array
+     *                      [id]                string|null
+     *                      [title]             string|null
+     *                      [createdDate]       string|null
+     *                      [lastModifiedDate]  string|null
+     *                      [titleType]         string|null
+     *                      [thumb]             string|null
      */
     public function userPeople(): array
     {
@@ -109,6 +217,21 @@ class User extends MdbBase
      * Fetch data for public predefind lists like watchList of a User Id
      * @param string $listClass values: SEEN, NOT_INTERESTED, FAVORITE_THEATRES, FAVORITE_ACTORS, CHECK_INS, WATCH_LIST
      * @return array
+     *      [id]                    string|null
+     *      [name]                  string|null
+     *      [createdDate]           string|null
+     *      [lastModifiedDate]      string|null
+     *      [listTypeId]            string|null
+     *      [authorId]              string|null
+     *      [authorNickName]        string|null
+     *      [items] array
+     *          [0] array
+     *              [id]                string|null
+     *              [title]             string|null
+     *              [createdDate]       string|null
+     *              [lastModifiedDate]  string|null
+     *              [titleType]         string|null
+     *              [thumb]             string|null
      */
     protected function ListHelperPredefind(string $listClass): array
     {
@@ -158,55 +281,48 @@ query WatchListPage {
 EOF;
         $data = $this->graphql->query($query, "WatchListPage", ["id" => "ur$this->imdbID"]);
         $items = array();
-        if (isset($data->predefinedList->items->edges) &&
-            is_array($data->predefinedList->items->edges)
-           )
-        {
+        if (
+            isset($data->predefinedList->items->edges)
+            && is_array($data->predefinedList->items->edges)
+        ) {
             foreach ($data->predefinedList->items->edges as $item) {
                 $thumb = '';
                 if (!empty($item->node->item->primaryImage->url)) {
                     $img = str_replace('.jpg', '', $item->node->item->primaryImage->url);
-                    if (!empty($item->node->item->primaryImage->width) &&
-                        !empty($item->node->item->primaryImage->height)
-                       )
-                    {
+                    if (
+                        !empty($item->node->item->primaryImage->width)
+                        && !empty($item->node->item->primaryImage->height)
+                    ) {
                         $fullImageWidth = $item->node->item->primaryImage->width;
                         $fullImageHeight = $item->node->item->primaryImage->height;
                         $newImageWidth = $this->config->photoThumbnailWidth;
                         $newImageHeight = $this->config->photoThumbnailHeight;
-                        $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $newImageWidth, $newImageHeight);
+                        $parameter = $this->imageFunctions->resultParameter(
+                            $fullImageWidth,
+                            $fullImageHeight,
+                            $newImageWidth,
+                            $newImageHeight
+                        );
                         $thumb = $img . $parameter;
                     }
                 }
                 $items[] = array(
-                    'id' => isset($item->node->item->id) ?
-                                  $item->node->item->id : null,
-                    'title' => isset($item->node->item->titleText->text) ?
-                                     $item->node->item->titleText->text : null,
-                    'createdDate' => isset($item->node->createdDate) ?
-                                           $item->node->createdDate : null,
-                    'lastModifiedDate' => isset($item->node->lastModifiedDate) ?
-                                                $item->node->lastModifiedDate : null,
-                    'titleType' => isset($item->node->item->titleType->text) ?
-                                         $item->node->item->titleType->text : null,
+                    'id' => $item->node->item->id ?? null,
+                    'title' => $item->node->item->titleText->text ?? null,
+                    'createdDate' => $item->node->createdDate ?? null,
+                    'lastModifiedDate' => $item->node->lastModifiedDate ?? null,
+                    'titleType' => $item->node->item->titleType->text ?? null,
                     'thumb' => $thumb
                 );
             }
             $results = array(
-                'id' => isset($data->predefinedList->id) ?
-                              $data->predefinedList->id : null,
-                'name' => isset($data->predefinedList->name->originalText) ?
-                                $data->predefinedList->name->originalText : null,
-                'createdDate' => isset($data->predefinedList->createdDate) ?
-                                       $data->predefinedList->createdDate : null,
-                'lastModifiedDate' => isset($data->predefinedList->lastModifiedDate) ?
-                                            $data->predefinedList->lastModifiedDate : null,
-                'listTypeId' => isset($data->predefinedList->listType->id) ?
-                                      $data->predefinedList->listType->id : null,
-                'authorId' => isset($data->predefinedList->author->userId) ?
-                                    $data->predefinedList->author->userId : null,
-                'authorNickName' => isset($data->predefinedList->author->nickName) ?
-                                          $data->predefinedList->author->nickName : null,
+                'id' => $data->predefinedList->id ?? null,
+                'name' => $data->predefinedList->name->originalText ?? null,
+                'createdDate' => $data->predefinedList->createdDate ?? null,
+                'lastModifiedDate' => $data->predefinedList->lastModifiedDate ?? null,
+                'listTypeId' => $data->predefinedList->listType->id ?? null,
+                'authorId' => $data->predefinedList->author->userId ?? null,
+                'authorNickName' => $data->predefinedList->author->nickName ?? null,
                 'items' => $items
             );
         }
@@ -217,6 +333,30 @@ EOF;
      * Fetch data for public user made lists of a User Id
      * @param string $listElementType values: TITLES, PEOPLE, VIDEOS, IMAGES, GALLERIES
      * @return array
+     *      [0] array
+     *          [id]                    string|null
+     *          [name]                  string|null
+     *          [createdDate]           string|null
+     *          [lastModifiedDate]      string|null
+     *          [listTypeId]            string|null
+     *          [authorId]              string|null
+     *          [authorNickName]        string|null
+     *          [items] array
+     *              [names] array
+     *                  [0] array
+     *                      [id]                string|null
+     *                      [name]              string|null
+     *                      [createdDate]       string|null
+     *                      [lastModifiedDate]  string|null
+     *                      [thumb]             string|null
+     *              [titles] array
+     *                  [0] array
+     *                      [id]                string|null
+     *                      [title]             string|null
+     *                      [createdDate]       string|null
+     *                      [lastModifiedDate]  string|null
+     *                      [titleType]         string|null
+     *                      [thumb]             string|null
      */
     protected function ListHelperUser(string $listElementType): array
     {
@@ -287,78 +427,67 @@ query UserList {
 }
 EOF;
         $data = $this->graphql->query($query, "UserList", ["id" => "ur$this->imdbID"]);
-        if (isset($data->lists->edges) &&
-            is_array($data->lists->edges) &&
-            count($data->lists->edges) > 0
-           )
-        {
+        if (
+            isset($data->lists->edges)
+            && is_array($data->lists->edges)
+            && count($data->lists->edges) > 0
+        ) {
             foreach ($data->lists->edges as $item) {
                 $userItems = array();
-                if (isset($item->node->items->edges) &&
-                    is_array($item->node->items->edges) &&
-                    count($item->node->items->edges) > 0
-                   )
-                {
+                if (
+                    isset($item->node->items->edges)
+                    && is_array($item->node->items->edges)
+                    && count($item->node->items->edges) > 0
+                ) {
                     foreach ($item->node->items->edges as $listItems) {
                         $thumb = '';
                         if (!empty($listItems->node->item->primaryImage->url)) {
                             $img = str_replace('.jpg', '', $listItems->node->item->primaryImage->url);
-                            if (!empty($listItems->node->item->primaryImage->width) &&
-                                !empty($listItems->node->item->primaryImage->height)
-                               )
-                            {
+                            if (
+                                !empty($listItems->node->item->primaryImage->width)
+                                && !empty($listItems->node->item->primaryImage->height)
+                            ) {
                                 $fullImageWidth = $listItems->node->item->primaryImage->width;
                                 $fullImageHeight = $listItems->node->item->primaryImage->height;
                                 $newImageWidth = $this->config->photoThumbnailWidth;
                                 $newImageHeight = $this->config->photoThumbnailHeight;
-                                $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $newImageWidth, $newImageHeight);
+                                $parameter = $this->imageFunctions->resultParameter(
+                                    $fullImageWidth,
+                                    $fullImageHeight,
+                                    $newImageWidth,
+                                    $newImageHeight
+                                );
                                 $thumb = $img . $parameter;
                             }
                         }
                         if ($listElementType === 'PEOPLE') {
                             $userItems['names'][] = array(
-                                'id' => isset($listItems->node->item->id) ?
-                                              $listItems->node->item->id : null,
-                                'name' => isset($listItems->node->item->nameText->text) ?
-                                                $listItems->node->item->nameText->text : null,
-                                'createdDate' => isset($listItems->node->createdDate) ?
-                                                       $listItems->node->createdDate : null,
-                                'lastModifiedDate' => isset($listItems->node->lastModifiedDate) ?
-                                                            $listItems->node->lastModifiedDate : null,
+                                'id' => $listItems->node->item->id ?? null,
+                                'name' => $listItems->node->item->nameText->text ?? null,
+                                'createdDate' => $listItems->node->createdDate ?? null,
+                                'lastModifiedDate' => $listItems->node->lastModifiedDate ?? null,
                                 'thumb' => $thumb
                             );
                         } elseif ($listElementType === 'TITLES') {
                             $userItems['titles'][] = array(
-                                'id' => isset($listItems->node->item->id) ?
-                                              $listItems->node->item->id : null,
-                                'title' => isset($listItems->node->item->titleText->text) ?
-                                                 $listItems->node->item->titleText->text : null,
-                                'createdDate' => isset($listItems->node->createdDate) ?
-                                                       $listItems->node->createdDate : null,
-                                'lastModifiedDate' => isset($listItems->node->lastModifiedDate) ?
-                                                            $listItems->node->lastModifiedDate : null,
-                                'titleType' => isset($listItems->node->item->titleType->text) ?
-                                                     $listItems->node->item->titleType->text : null,
+                                'id' => $listItems->node->item->id ?? null,
+                                'title' => $listItems->node->item->titleText->text ?? null,
+                                'createdDate' => $listItems->node->createdDate ?? null,
+                                'lastModifiedDate' => $listItems->node->lastModifiedDate ?? null,
+                                'titleType' => $listItems->node->item->titleType->text ?? null,
                                 'thumb' => $thumb
                             );
                         }
                     }
                 }
                 $userResults[] = array(
-                    'id' => isset($item->node->id) ?
-                                  $item->node->id : null,
-                    'name' => isset($item->node->name->originalText) ?
-                                    $item->node->name->originalText : null,
-                    'createdDate' => isset($item->node->createdDate) ?
-                                           $item->node->createdDate : null,
-                    'lastModifiedDate' => isset($item->node->lastModifiedDate) ?
-                                                $item->node->lastModifiedDate : null,
-                    'listTypeId' => isset($item->node->listType->id) ?
-                                          $item->node->listType->id : null,
-                    'authorId' => isset($item->node->author->userId) ?
-                                        $item->node->author->userId : null,
-                    'authorNickName' => isset($item->node->author->nickName) ?
-                                              $item->node->author->nickName : null,
+                    'id' => $item->node->id ?? null,
+                    'name' => $item->node->name->originalText ?? null,
+                    'createdDate' => $item->node->createdDate ?? null,
+                    'lastModifiedDate' => $item->node->lastModifiedDate ?? null,
+                    'listTypeId' => $item->node->listType->id ?? null,
+                    'authorId' => $item->node->author->userId ?? null,
+                    'authorNickName' => $item->node->author->nickName ?? null,
                     'items' => $userItems
                 );
             }
