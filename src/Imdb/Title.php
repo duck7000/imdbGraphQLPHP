@@ -2666,7 +2666,6 @@ EOF;
      * @note thumbUrl thumb height is set in config, width is variable (default: 100px)
      * @note largeUrl quality level 100, max width 1000 pixels
      * @note fullUrl untouched as is url, Warning this can be a very large image!
-     * @parameter int $amount controls how many photos are returned (max 9999)
      * @return array
      *      [0] array
      *          [id]                string rm3498209025
@@ -2676,9 +2675,10 @@ EOF;
      *          [largeUrl]          string (e.g. @._V1_QL100_UX1000_.jpg)
      *          [fullUrl]           string (e.g. @._.jpg)
      */
-    public function mainphoto(int $amount = 6): array
+    public function mainphoto(): array
     {
         if (empty($this->mainPhoto)) {
+            $amount = $this->config->mainphotoAmount;
             $query = <<<EOF
 query MainPhoto(\$id: ID!) {
   title(id: \$id) {

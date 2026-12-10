@@ -352,6 +352,14 @@ class Config
      */
     public int $mainphotoThumbnailHeight = 100;
 
+    /**
+     * mainphoto() amount (how many results are returned)
+     * @note Default value: 6
+     * @note max value: 9999
+     * @var int
+     */
+    public int $mainphotoAmount = 6;
+
     #---------------------------------------[Name class Photo thumbnail]---
     /**
      * photo() thumbnail width in pixels
