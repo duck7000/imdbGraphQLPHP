@@ -51,21 +51,21 @@ class NameSearchAdvanced extends MdbBase
      *      @note if both dates are provided searches within the date span ("1950-01-01" - "1980-01-01")
      * @param string $birthPlace input searchTerm to search persons with specific birth places
      * @return array
-     *      [totalFoundResults] (int)
-     *      [names] Array()
-     *          [0] => Array()
-     *              [imdbid] string 0001228 (without nm)
-     *              [name]   string Peter Fonda
-     *              [bio]    string Name bio text
-     *              [professions] Array()
-     *                  [0] string Actor
-     *              [knownFor] Array()
-     *                  [0] Array()
-     *                      [titleId]    string 0064276 (without tt)
-     *                      [title]      string Easy Rider
-     *                      [year]       int 1969
-     *                      [endYear]    int (will be null if not available)
-     *              [imgUrl] string ImageUrl for thumbnail
+     *      [totalFoundResults] int|null
+     *      [names] array
+     *          [0] array
+     *              [imdbid] string|null
+     *              [name]   string|null
+     *              [bio]    string|null
+     *              [professions] array
+     *                  [0] string
+     *              [knownFor] array
+     *                  [0] array
+     *                      [titleId]    string|null
+     *                      [title]      string|null
+     *                      [year]       int|null
+     *                      [endYear]    int|null
+     *              [imgUrl] string|null
      */
     public function advancedNameSearch(
         string $searchTerm = '',
@@ -151,16 +151,12 @@ query AdvancedNameSearch {
 }
 EOF;
         $data = $this->graphql->query($query, "AdvancedNameSearch");
-        if (!isset($data->advancedNameSearch)) {
-            return $results;
-        }
-        if (isset($data->advancedNameSearch->edges) &&
-            is_array($data->advancedNameSearch->edges) &&
-            count($data->advancedNameSearch->edges) > 0
-           )
-        {
+        if (
+            isset($data->advancedNameSearch->edges)
+            && is_array($data->advancedNameSearch->edges)
+            && count($data->advancedNameSearch->edges) > 0
+        ) {
             foreach ($data->advancedNameSearch->edges as $edge) {
-
                 // professions
                 $professions = array();
                 if (!empty($edge->node->name->primaryProfessions)) {
@@ -170,42 +166,41 @@ EOF;
                         }
                     }
                 }
-
                 // knownFor
                 $knownFor = array();
                 if (!empty($edge->node->name->knownFor->edges)) {
                     foreach ($edge->node->name->knownFor->edges as $known) {
                         $knownFor[] = array(
-                            'titleId' => isset($known->node->credit->title->id) ?
-                                               str_replace('tt', '', $known->node->credit->title->id) : null,
-                            'title' => isset($known->node->credit->title->titleText->text) ?
-                                             $known->node->credit->title->titleText->text : null,
-                            'year' => isset($known->node->credit->title->releaseYear->year) ?
-                                            $known->node->credit->title->releaseYear->year : null,
-                            'endYear' => isset($known->node->credit->title->releaseYear->endYear) ?
-                                               $known->node->credit->title->releaseYear->endYear : null
+                            'titleId' => isset($known->node->credit->title->id)
+                                ? str_replace('tt', '', $known->node->credit->title->id)
+                                : null,
+                            'title' => $known->node->credit->title->titleText->text ?? null,
+                            'year' => $known->node->credit->title->releaseYear->year ?? null,
+                            'endYear' => $known->node->credit->title->releaseYear->endYear ?? null
                         );
                     }
                 }
-
                 // image url
                 $imgUrl = null;
                 if (!empty($edge->node->name->primaryImage->url)) {
                     $fullImageWidth = $edge->node->name->primaryImage->width;
                     $fullImageHeight = $edge->node->name->primaryImage->height;
                     $img = str_replace('.jpg', '', $edge->node->name->primaryImage->url);
-                    $parameter = $this->imageFunctions->resultParameter($fullImageWidth, $fullImageHeight, $this->newImageWidth, $this->newImageHeight);
+                    $parameter = $this->imageFunctions->resultParameter(
+                        $fullImageWidth,
+                        $fullImageHeight,
+                        $this->newImageWidth,
+                        $this->newImageHeight
+                    );
                     $imgUrl = $img . $parameter;
                 }
-
                 // Found names
                 $names[] = array(
-                    'imdbid' => isset($edge->node->name->id) ?
-                                      str_replace('nm', '', $edge->node->name->id) : null,
-                    'name' => isset($edge->node->name->nameText->text) ?
-                                    $edge->node->name->nameText->text : null,
-                    'bio' => isset($edge->node->name->bio->text->plainText) ?
-                                   $edge->node->name->bio->text->plainText : null,
+                    'imdbid' => isset($edge->node->name->id)
+                        ? str_replace('nm', '', $edge->node->name->id)
+                        : null,
+                    'name' => $edge->node->name->nameText->text ?? null,
+                    'bio' => $edge->node->name->bio->text->plainText ?? null,
                     'professions' => $professions,
                     'knownFor'=> $knownFor,
                     'imgUrl' => $imgUrl
@@ -214,8 +209,7 @@ EOF;
         }
         if (!empty($names)) {
             $results = array(
-                'totalFoundResults' => isset($data->advancedNameSearch->total) ?
-                                             $data->advancedNameSearch->total : null,
+                'totalFoundResults' => $data->advancedNameSearch->total ?? null,
                 'names' => $names
             );
         }
@@ -245,39 +239,31 @@ EOF;
     ): string|false
     {
         $constraint = '{';
-
         // Name search input
         if (!empty(trim($searchTerm))) {
             $constraint .= 'nameTextConstraint: {searchTerm: "' . $searchTerm . '"}';
         }
-
         // Birth Date Range and BirthDay
         $birthDateRange = $this->checkBirthDates($birthDateRangeStart, $birthDateRangeEnd, $birthDay);
         if ($birthDateRange !== false) {
             $constraint .= $birthDateRange;
         }
-
         // Death Date Range
         $deathDateRange = $this->checkDeathDates($deathDateRangeStart, $deathDateRangeEnd);
         if ($deathDateRange !== false) {
             $constraint .= $deathDateRange;
         }
-
         // Birth Place
         if (!empty(trim($birthPlace))) {
             $constraint .= ' birthPlaceConstraint: {birthPlace: "' . $birthPlace . '"}';
         }
-
         if ($constraint == '{') {
             return false;
         }
-
         // Adult constraint included
         $constraint .= 'explicitContentConstraint: {explicitContentFilter: INCLUDE_ADULT}';
-
         // end constraints
         $constraint .= '}';
-
         return $constraint;
     }
 
