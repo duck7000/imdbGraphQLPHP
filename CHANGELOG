@@ -2,15 +2,28 @@
 History for imdbGraphQLPHP
 ====================
 
+v3.2.4
+-------------------
+* Title and Name class mainphoto() moved parameter $amount to config $mainphotoAmount
+* Calendar class comingSoon() changed parameter name $filter to $disablePopularityFilter to be more clear what it does
+* Name class spouse() removed from and toDate as dateText should be enough
+* TitleSearchAdvanced class advancedSearch() fixed bug totalFoundResults not ever returning anything (long standing bug)
+* Name class award() simplyfied method, removed all parameters, return is now categorized by eventId
+* Name class height() output of metric and inches are now rounded, see wiki
+* Title class award() simplified method, removed all parameters, output is now catagorized by eventId
+* Title class mainphoto() changed output array to include 3 different image urls and media id is added
+* Title class episode() changed param $yearbased to bool, true: yearbased, false: seasonbased. default: false
+* Title class when localization is used this now also cached, this was always missing but never noticed before, thanks @Metice!
+
 v3.2.3
 -------------------
-Title class fixed bugs language() and cast() no return value if from cache due to strict types
-Fixed cache, cacheInterface, logger and loggerInterface strict types issues thanks @jonatanalvarsson!
+* Title class fixed bugs language() and cast() no return value if from cache due to strict types
+* Fixed cache, cacheInterface, logger and loggerInterface strict types issues thanks @jonatanalvarsson!
 
 v3.2.2
 -------------------
-Title class fixed bug creditHelper now returns empty array when there is no episode data
-All classes added and enabled strict types, type hints and strict return values (php 8.3 or higher is required)
+* Title class fixed bug creditHelper now returns empty array when there is no episode data
+* All classes added and enabled strict types, type hints and strict return values (php 8.3 or higher is required)
 
 v3.2.1
 -------------------
