@@ -480,6 +480,15 @@ class Config
      */
     public string $videoContentType = 'trailer';
 
+    #========================================================[ Title class spoiler options ]===
+    /**
+     * This will include or exclude spoilers for Title class methods:
+     * @note this is one setting for faq(), parentsGuide(), plot(), goof() and trivia()
+     * @note Default: false
+     * @var bool
+     */
+    public bool $includeSpoiler = false;
+
     #========================================================[ Debug / Expert options ]===
     /**
      * Enable debug mode?

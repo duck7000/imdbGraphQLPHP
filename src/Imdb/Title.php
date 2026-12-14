@@ -351,17 +351,17 @@ EOF;
     #----------------------------------------------------------[ FAQ ]---
     /**
      * Get movie frequently asked questions, it includes questions with and without answer
-     * @param bool $spoil include spoilers or not
+     * @note include or exclude spoiler is set in config $includeSpoiler
      * @return array
      *     [0] array
      *          [question]      string|null
      *          [answer]        string|null
      *          [isSpoiler]     bool
      */
-    public function faq(bool $spoil = false): array
+    public function faq(): array
     {
         if (empty($this->faqs)) {
-            $filter = $spoil === false ? ', filter: {spoilers: EXCLUDE_SPOILERS}' : '';
+            $filter = $this->config->includeSpoiler === false ? ', filter: {spoilers: EXCLUDE_SPOILERS}' : '';
             $query = <<<EOF
 question {
   plainText
@@ -819,7 +819,7 @@ EOF;
     #-------------------------------------------------------[ ParentsGuide ]---
     /**
      * Info for parents like Violence, Drugs. Alcohol etc
-     * @param bool $spoil if true spoilers are also included
+     * @note include or exclude spoiler is set in config $includeSpoiler
      * @return array
      *      [nudity] array
      *          [severity]              string|null
@@ -830,9 +830,9 @@ EOF;
      *                  [isSpoiler]     bool
      *                  [guideText]     string
      */
-    public function parentsGuide(bool $spoil = false): array
+    public function parentsGuide(): array
     {
-        $filter = $spoil === false ? '(filter: {spoilers: EXCLUDE_SPOILERS})' : '';
+        $filter = $this->config->includeSpoiler === false ? '(filter: {spoilers: EXCLUDE_SPOILERS})' : '';
         $query = <<<EOF
 query ParentsGuide (\$id: ID!) {
   title(id: \$id) {
@@ -926,16 +926,16 @@ EOF;
     #----------------------------------------------[ Plot ]---
     /**
      * Get movie plots
-     * @param bool $spoil true: spoilers are also included, default: false.
+     * @note include or exclude spoiler is set in config $includeSpoiler
      * @return array
      *     [0] array
      *          [plot]      string|null
      *          [author]    string|null
      */
-    public function plot(bool $spoil = false): array
+    public function plot(): array
     {
         if (empty($this->plot)) {
-            $filter = $spoil === false ? ',filter:{spoilers:EXCLUDE_SPOILERS}' : '';
+            $filter = $this->config->includeSpoiler === false ? ',filter:{spoilers:EXCLUDE_SPOILERS}' : '';
             $query = <<<EOF
 query Plots(\$id: ID!) {
   title(id: \$id) {
@@ -1568,17 +1568,17 @@ EOF;
     #-----------------------------------------------------------[ Goofs ]---
     /**
      * Get the goofs of this title
-     * @param bool $spoil true: spoilers are also included
+     * @note include or exclude spoiler is set in config $includeSpoiler
      * @return array
      *      [factualError] array
      *          [0] array
      *              [content] string|null
      *              [isSpoiler] bool|false
      */
-    public function goof(bool $spoil = false): array
+    public function goof(): array
     {
         if (empty($this->goofs)) {
-            $filter = $spoil === false ? ', filter: {spoilers: EXCLUDE_SPOILERS}' : '';
+            $filter = $this->config->includeSpoiler === false ? ', filter: {spoilers: EXCLUDE_SPOILERS}' : '';
             $query = <<<EOF
 category {
   id
@@ -1643,7 +1643,7 @@ EOF;
     #-----------------------------------------------------------[ Trivia ]---
     /**
      * Get the trivia of this title
-     * @param bool $spoil true: spoilers are also included
+     * @note include or exclude spoiler is set in config $includeSpoiler
      * @return array
      *      [uncategorized] array
      *          [0] array
@@ -1652,10 +1652,10 @@ EOF;
      *              [trademark]     string|null
      *              [isSpoiler]     bool|false
      */
-    public function trivia(bool $spoil = false): array
+    public function trivia(): array
     {
         if (empty($this->trivias)) {
-            $filter = $spoil === false ? ', filter: {spoilers: EXCLUDE_SPOILERS}' : '';
+            $filter = $this->config->includeSpoiler === false ? ', filter: {spoilers: EXCLUDE_SPOILERS}' : '';
             $query = <<<EOF
 category {
   id
