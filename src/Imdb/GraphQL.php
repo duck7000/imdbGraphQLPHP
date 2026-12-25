@@ -81,6 +81,58 @@ class GraphQL
     }
 
     /**
+     * Fetch all data if paginated so all data is collected
+     * @param string $imdbID from calling class incl nm or tt!
+     * @param string $queryName The cached query name
+     * @param string $fieldName The field on name you want to get
+     * @param string $endpointName The required endpoint (e.g. title or name)
+     * @param string $nodeQuery Graphql query that fits inside node { }
+     * @param string $filter Add's extra Graphql query filters like categories
+     * @return array
+     */
+    public function graphQlGetAll(
+        string $imdbID,
+        string $queryName,
+        string $fieldName,
+        string $endpointName,
+        string $nodeQuery,
+        string $filter = ''
+    ): array
+    {
+        $query = <<<EOF
+query $queryName(\$id: ID!, \$after: ID) {
+  $endpointName(id: \$id) {
+    $fieldName(first: 9999, after: \$after$filter) {
+      edges {
+        node {
+          $nodeQuery
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+    }
+  }
+}
+EOF;
+        // strip spaces from query due to hosters request limit
+        $fullQuery = implode("\n", array_map('trim', explode("\n", $query)));
+        $endCursor = null;
+        $hasNextPage = true;
+        $edges = array();
+        while ($hasNextPage) {
+            $data = $this->query($fullQuery, $queryName, ["id" => $imdbID, "after" => $endCursor]);
+            if ( isset( $data->{$endpointName}->{$fieldName} ) ) {
+                $edges = array_merge($edges, $data->{$endpointName}->{$fieldName}->edges);
+                $hasNextPage = $data->{$endpointName}->{$fieldName}->pageInfo->hasNextPage;
+                $endCursor = $data->{$endpointName}->{$fieldName}->pageInfo->endCursor;
+            }
+        }
+        return $edges;
+    }
+
+    /**
      * Execute request
      * @param string $query
      * @param string|null $queryName

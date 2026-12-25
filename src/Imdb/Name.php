@@ -718,7 +718,13 @@ attributes {
   text
 }
 EOF;
-            $data = $this->graphQlGetAll("Salaries", "titleSalaries", $query);
+            $data = $this->graphql->graphQlGetAll(
+                "nm$this->imdbID",
+                "Salaries",
+                "titleSalaries",
+                "name",
+                $query
+            );
             foreach ($data as $edge) {
                 $comments = array();
                 if (!empty($edge->node->attributes)) {
@@ -768,7 +774,14 @@ EOF;
   publisher
 }
 EOF;
-            $data = $this->graphQlGetAll("PubPrint", "publicityListings", $query, $filter);
+            $data = $this->graphql->graphQlGetAll(
+                "nm$this->imdbID",
+                "PubPrint",
+                "publicityListings",
+                "name",
+                $query,
+                $filter
+            );
             foreach ($data as $edge) {
                 $authors = array();
                 if (!empty($edge->node->authors)) {
@@ -833,7 +846,14 @@ EOF;
   }
 }
 EOF;
-            $data = $this->graphQlGetAll("PubFilm", "publicityListings", $query, $filter);
+            $data = $this->graphql->graphQlGetAll(
+                "nm$this->imdbID",
+                "PubFilm",
+                "publicityListings",
+                "name",
+                $query,
+                $filter
+            );
             foreach ($data as $edge) {
                 $this->pubMovies[] = array(
                     'title' => $edge->node->title->titleText->text ?? null,
@@ -876,7 +896,14 @@ EOF;
   }
 }
 EOF;
-            $data = $this->graphQlGetAll("PubPortrayal", "publicityListings", $query, $filter);
+            $data = $this->graphql->graphQlGetAll(
+                "nm$this->imdbID",
+                "PubPortrayal",
+                "publicityListings",
+                "name",
+                $query,
+                $filter
+            );
             foreach ($data as $edge) {
                 $this->pubPortrayal[] = array(
                     'title' => $edge->node->title->titleText->text ?? null,
@@ -1013,7 +1040,13 @@ text {
   plainText
 }
 EOF;
-            $data = $this->graphQlGetAll("OtherWorks", "otherWorks", $query);
+            $data = $this->graphql->graphQlGetAll(
+                "nm$this->imdbID",
+                "OtherWorks",
+                "otherWorks",
+                "name",
+                $query
+            );
             foreach ($data as $edge) {
                 // From date
                 $fromDate = array(
@@ -1063,7 +1096,14 @@ externalLinkLanguages {
 }
 EOF;
             $filter = ' filter: {excludeCategories: "review"}';
-            $edges = $this->graphQlGetAll("ExternalSites", "externalLinks", $query, $filter);
+            $edges = $this->graphql->graphQlGetAll(
+                "nm$this->imdbID",
+                "ExternalSites",
+                "externalLinks",
+                "name",
+                $query,
+                $filter
+            );
             foreach ($edges as $edge) {
                 $language = array();
                 if (!empty($edge->node->externalLinkLanguages)) {
@@ -1217,7 +1257,14 @@ awardedEntities {
   }
 }
 EOF;
-            $data = $this->graphQlGetAll("Award", "awardNominations", $query, $filter);
+            $data = $this->graphql->graphQlGetAll(
+                "nm$this->imdbID",
+                "Award",
+                "awardNominations",
+                "name",
+                $query,
+                $filter
+            );
             $winnerCount = 0;
             $nomineeCount = 0;
             foreach ($data as $edge) {
@@ -1439,7 +1486,13 @@ title {
   }
 }
 EOF;
-            $edges = $this->graphQlGetAll("Credits", "credits", $query);
+            $edges = $this->graphql->graphQlGetAll(
+                "nm$this->imdbID",
+                "Credits",
+                "credits",
+                "name",
+                $query
+            );
             foreach ($edges as $edge) {
                 $characters = array();
                 if (
@@ -1741,7 +1794,7 @@ EOF;
     #-----------------------------------------[ Helper for Trivia, Quotes and Trademarks ]---
     /**
      * Fetch Trivia, Quotes and Trademarks data
-     * @param string $name Name of data type e.g. trivia
+     * @param string $name Name of data type e.g. trivia, Quotes or Trademarks
      * @return array
      *     [0] string
      */
@@ -1753,7 +1806,13 @@ text {
   plainText
 }
 EOF;
-        $data = $this->graphQlGetAll("Data", $name, $query);
+        $data = $this->graphql->graphQlGetAll(
+            "nm$this->imdbID",
+            "Data",
+            $name,
+            "name",
+            $query
+        );
         foreach ($data as $edge) {
             if (!empty($edge->node->text->plainText)) {
                 $resultsDataParse[] = $edge->node->text->plainText;
@@ -1790,7 +1849,14 @@ relationshipType {
   text
 }
 EOF;
-        $data = $this->graphQlGetAll("Data", "relations", $query, $filter);
+        $data = $this->graphql->graphQlGetAll(
+            "nm$this->imdbID",
+            "Data",
+            "relations",
+            "name",
+            $query,
+            $filter
+        );
         foreach ($data as $edge) {
             if (
                 empty($edge->node->relationName->name)
@@ -1856,7 +1922,14 @@ EOF;
   }
 }
 EOF;
-        $data = $this->graphQlGetAll($listingType, "publicityListings", $query, $filter);
+        $data = $this->graphql->graphQlGetAll(
+            "nm$this->imdbID",
+            $listingType,
+            "publicityListings",
+            "name",
+            $query,
+            $filter
+        );
         foreach ($data as $edge) {
             $date = array(
                 'day' => $edge->node->date->day ?? null,
@@ -1885,50 +1958,6 @@ EOF;
             );
         }
         return $results;
-    }
-
-    #-----------------------------------------[ Helper GraphQL Paginated ]---
-    /**
-     * Fetch all data if paginated so all data is collected
-     * @param string $queryName The cached query name
-     * @param string $fieldName The field on name you want to get
-     * @param string $nodeQuery Graphql query that fits inside node { }
-     * @param string $filter Add's extra Graphql query filters like categories
-     * @return array
-     */
-    protected function graphQlGetAll(string $queryName, string $fieldName, string $nodeQuery, string $filter = ''): array
-    {
-        $query = <<<EOF
-query $queryName(\$id: ID!, \$after: ID) {
-  name(id: \$id) {
-    $fieldName(first: 9999, after: \$after$filter) {
-      edges {
-        node {
-          $nodeQuery
-        }
-      }
-      pageInfo {
-        endCursor
-        hasNextPage
-      }
-    }
-  }
-}
-EOF;
-        // strip spaces from query due to hosters request limit
-        $fullQuery = implode("\n", array_map('trim', explode("\n", $query)));
-        $endCursor = null;
-        $hasNextPage = true;
-        $edges = array();
-        while ($hasNextPage) {
-            $data = $this->graphql->query($fullQuery, $queryName, ["id" => "nm$this->imdbID", "after" => $endCursor]);
-            if ( isset( $data->name->{$fieldName} ) ) {
-                $edges = array_merge($edges, $data->name->{$fieldName}->edges);
-                $hasNextPage = $data->name->{$fieldName}->pageInfo->hasNextPage;
-                $endCursor = $data->name->{$fieldName}->pageInfo->endCursor;
-            }
-        }
-        return $edges;
     }
 
     #----------------------------------------------------------[ imdbID redirect ]---
