@@ -133,6 +133,72 @@ EOF;
     }
 
     /**
+     * Get all episodes of a title
+     * @param string $imdbID imdbid from title class incl tt!
+     * @param string $filter add filter options to query
+     * @return array
+     */
+    public function graphQlGetAllEpisodes(string $imdbID, string $filter): array
+    {
+        $query = <<<EOF
+query Episodes(\$id: ID!, \$after: ID) {
+  title(id: \$id) {
+    episodes {
+      episodes(first: 9999, after: \$after $filter) {
+        edges {
+          node {
+            id
+            titleText {
+              text
+            }
+            plot {
+              plotText {
+                plainText
+              }
+            }
+            primaryImage {
+              url
+              width
+              height
+            }
+            releaseDate {
+              day
+              month
+              year
+            }
+            series {
+              displayableEpisodeNumber {
+                episodeNumber {
+                  episodeNumber
+                }
+              }
+            }
+          }
+        }
+        pageInfo {
+          endCursor
+          hasNextPage
+        }
+      }
+    }
+  }
+}
+EOF;
+        // strip spaces from query due to hosters request limit
+        $fullQuery = implode("\n", array_map('trim', explode("\n", $query)));
+        $endCursor = null;
+        $hasNextPage = true;
+        $edges = array();
+        while ($hasNextPage) {
+            $data = $this->query($fullQuery, "Episodes", ["id" => $imdbID, "after" => $endCursor]);
+            $edges = array_merge($edges, $data->title->episodes->episodes->edges);
+            $hasNextPage = $data->title->episodes->episodes->pageInfo->hasNextPage;
+            $endCursor = $data->title->episodes->episodes->pageInfo->endCursor;
+        }
+        return $edges;
+    }
+
+    /**
      * Execute request
      * @param string $query
      * @param string|null $queryName
