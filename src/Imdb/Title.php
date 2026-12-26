@@ -73,10 +73,7 @@ class Title extends MdbBase
     protected array $goofs = array();
     protected array $crazyCredits = array();
     protected array $locations = array();
-    protected array $compCreditsProd = array();
-    protected array $compCreditsDist = array();
-    protected array $compCreditsSpecial = array();
-    protected array $compCreditsOther = array();
+    protected array $companyCredit = array();
     protected array $connections = array();
     protected array $externalSites = array();
     protected array $productionBudget = array();
@@ -1966,7 +1963,8 @@ EOF;
      */
     public function companyCredit(): array
     {
-        $query = <<<EOF
+        if (empty($this->companyCredit)) {
+            $query = <<<EOF
 company {
   id
 }
@@ -1989,38 +1987,38 @@ category {
   text
 }
 EOF;
-        $data = $this->graphql->graphQlGetAll(
-                "tt$this->imdbID",
-                "CompanyCredits",
-                "companyCredits",
-                "title",
-                $query
-            );
-        $results = array();
-        foreach ($data as $edge) {
-            $categoryId = $edge->node->category->id ?? 'unknown';
-            $companyAttribute = array();
-            if (
-                isset($edge->node->attributes)
-                && is_array($edge->node->attributes)
-                && count($edge->node->attributes) > 0
-            ) {
-                foreach ($edge->node->attributes as $attribute) {
-                    $companyAttribute[] = $attribute->text;
+            $data = $this->graphql->graphQlGetAll(
+                    "tt$this->imdbID",
+                    "CompanyCredits",
+                    "companyCredits",
+                    "title",
+                    $query
+                );
+            foreach ($data as $edge) {
+                $categoryId = $edge->node->category->id ?? 'unknown';
+                $companyAttribute = array();
+                if (
+                    isset($edge->node->attributes)
+                    && is_array($edge->node->attributes)
+                    && count($edge->node->attributes) > 0
+                ) {
+                    foreach ($edge->node->attributes as $attribute) {
+                        $companyAttribute[] = $attribute->text;
+                    }
                 }
+                $this->companyCredit[$categoryId][] = array(
+                    'name' => $edge->node->displayableProperty->value->plainText ?? null,
+                    'id' => isset($edge->node->company->id)
+                        ? str_replace('co', '', $edge->node->company->id )
+                        : null,
+                    'country' => $edge->node->countries[0]->text ?? null,
+                    'attribute' => $companyAttribute,
+                    'year' => $edge->node->yearsInvolved->year ?? null,
+                    'categoryText' => $edge->node->category->text ?? null
+                );
             }
-            $results[$categoryId][] = array(
-                'name' => $edge->node->displayableProperty->value->plainText ?? null,
-                'id' => isset($edge->node->company->id)
-                    ? str_replace('co', '', $edge->node->company->id )
-                    : null,
-                'country' => $edge->node->countries[0]->text ?? null,
-                'attribute' => $companyAttribute,
-                'year' => $edge->node->yearsInvolved->year ?? null,
-                'categoryText' => $edge->node->category->text ?? null
-            );
         }
-        return $results;
+        return $this->companyCredit;
     }
 
     #-------------------------------------------------------[ Connections ]---
