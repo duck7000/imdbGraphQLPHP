@@ -1954,84 +1954,76 @@ EOF;
         return $this->locations;
     }
 
-    #---------------------------------------------------[ Producing Companies ]---
     /**
-     * Get Production Companies
-     * @return array
-     *     [0] array
-     *          [name]          string|null
-     *          [id]            string|null
-     *          [country]       string|null
-     *          [attribute]     array
-     *              [0] string|null
-     *          [year]           int|null
+     * Fetch all company credits
+     * @return array by category
+     *      [production] array
+     *          [0] array
+     *              [name]          string|null
+     *              [id]            string|null
+     *              [country]       string|null
+     *              [attribute]     array
+     *                  [0] string|null
+     *              [year]           int|null
+     *              [categoryText]   string|null
      */
-    public function prodCompany(): array
+    public function companyCredit(): array
     {
-        if (empty($this->compCreditsProd)) {
-            $this->compCreditsProd = $this->companyCredits("production");
+        $query = <<<EOF
+company {
+  id
+}
+displayableProperty {
+  value {
+    plainText
+  }
+}
+countries(limit: 1) {
+  text
+}
+attributes {
+  text
+}
+yearsInvolved {
+  year
+}
+category {
+  id
+  text
+}
+EOF;
+        $data = $this->graphql->graphQlGetAll(
+                "tt$this->imdbID",
+                "CompanyCredits",
+                "companyCredits",
+                "title",
+                $query
+            );
+        $results = array();
+        foreach ($data as $edge) {
+            $categoryId = $edge->node->category->id ?? 'unknown';
+            $companyAttribute = array();
+            if (
+                isset($edge->node->attributes)
+                && is_array($edge->node->attributes)
+                && count($edge->node->attributes) > 0
+            ) {
+                foreach ($edge->node->attributes as $attribute) {
+                    $companyAttribute[] = $attribute->text;
+                }
+            }
+            $results[$categoryId][] = array(
+                'name' => $edge->node->displayableProperty->value->plainText ?? null,
+                'id' => isset($edge->node->company->id)
+                    ? str_replace('co', '', $edge->node->company->id )
+                    : null,
+                'country' => $edge->node->countries[0]->text ?? null,
+                'attribute' => $companyAttribute,
+                'year' => $edge->node->yearsInvolved->year ?? null,
+                'categoryText' => $edge->node->category->text ?? null
+            );
         }
-        return $this->compCreditsProd;
-    }
-
-    #------------------------------------------------[ Distributing Companies ]---
-    /**
-     * Get distributors
-     * @return array
-     *     [0] array
-     *          [name]          string|null
-     *          [id]            string|null
-     *          [country]       string|null
-     *          [attribute]     array
-     *              [0] string|null
-     *          [year]           int|null
-     */
-    public function distCompany(): array
-    {
-        if (empty($this->compCreditsDist)) {
-            $this->compCreditsDist = $this->companyCredits("distribution");
-        }
-        return $this->compCreditsDist;
-    }
-
-    #---------------------------------------------[ Special Effects Companies ]---
-    /**
-     * Get Special Effects companies
-     * @return array
-     *     [0] array
-     *          [name]          string|null
-     *          [id]            string|null
-     *          [country]       string|null
-     *          [attribute]     array
-     *              [0] string|null
-     *          [year]           int|null
-     */
-    public function specialCompany(): array
-    {
-        if (empty($this->compCreditsSpecial)) {
-            $this->compCreditsSpecial = $this->companyCredits("specialEffects");
-        }
-        return $this->compCreditsSpecial;
-    }
-
-    #-------------------------------------------------------[ Other Companies ]---
-    /**
-     * Get  other companies
-     * @return array
-     *     [0] array
-     *          [name]          string|null
-     *          [id]            string|null
-     *          [country]       string|null
-     *          [attribute]     array
-     *              [0] string|null
-     *          [year]           int|null
-     */
-    public function otherCompany(): array
-    {
-        if (empty($this->compCreditsOther)) {
-            $this->compCreditsOther = $this->companyCredits("miscellaneous");
-        }
-        return $this->compCreditsOther;
+        return $results;
     }
 
     #-------------------------------------------------------[ Connections ]---
@@ -3594,72 +3586,6 @@ EOF;
                 $this->mainPosterThumb = $img . $parameter;
             }
         }
-    }
-
-    #-----------------------------------------[ Helper for companyCredits ]---
-    /**
-     * Fetch all company credits
-     * @param string $category e.g. distribution, production
-     * @return array
-     *     [0] array
-     *          [name]          string|null
-     *          [id]            string|null
-     *          [country]       string|null
-     *          [attribute]     array
-     *              [0] string|null
-     *          [year]           int|null
-     */
-    protected function companyCredits(string $category): array
-    {
-        $filter = ', filter: { categories: ["' .$category . '"] }';
-        $query = <<<EOF
-company {
-  id
-}
-displayableProperty {
-  value {
-    plainText
-  }
-}
-countries(limit: 1) {
-  text
-}
-attributes {
-  text
-}
-yearsInvolved {
-  year
-}
-EOF;
-        $data = $this->graphql->graphQlGetAll(
-                "tt$this->imdbID",
-                "CompanyCredits",
-                "companyCredits",
-                "title",
-                $query,
-                $filter
-            );
-        $results = array();
-        foreach ($data as $edge) {
-            $companyAttribute = array();
-            if (
-                isset($edge->node->attributes)
-                && is_array($edge->node->attributes)
-                && count($edge->node->attributes) > 0
-            ) {
-                foreach ($edge->node->attributes as $attribute) {
-                    $companyAttribute[] = $attribute->text;
-                }
-            }
-            $results[] = array(
-                "name" => $edge->node->displayableProperty->value->plainText ?? null,
-                "id" => isset($edge->node->company->id) ? str_replace('co', '', $edge->node->company->id ) : null,
-                "country" => $edge->node->countries[0]->text ?? null,
-                "attribute" => $companyAttribute,
-                "year" => $edge->node->yearsInvolved->year ?? null
-            );
-        }
-        return $results;
     }
 
     #---------------------------------------------------------------[ helper for crew credits ]---
