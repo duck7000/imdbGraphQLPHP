@@ -3176,45 +3176,45 @@ EOF;
     {
         if (empty($this->techSpec)) {
             $query = <<<EOF
-    query TechSpec(\$id: ID!) {
-      title(id: \$id) {
-        technicalSpecifications {
-          soundMixes {
-            items {
-              text
-              attributes {
-                text
-              }
-            }
+query TechSpec(\$id: ID!) {
+  title(id: \$id) {
+    technicalSpecifications {
+      soundMixes {
+        items {
+          text
+          attributes {
+            text
           }
-          colorations {
-            items {
-              text
-              attributes {
-                text
-              }
-            }
+        }
+      }
+      colorations {
+        items {
+          text
+          attributes {
+            text
           }
-          aspectRatios {
-            items {
-              aspectRatio
-              attributes {
-                text
-              }
-            }
+        }
+      }
+      aspectRatios {
+        items {
+          aspectRatio
+          attributes {
+            text
           }
-          cameras {
-            items {
-              camera
-              attributes {
-                text
-              }
-            }
+        }
+      }
+      cameras {
+        items {
+          camera
+          attributes {
+            text
           }
         }
       }
     }
-    EOF;
+  }
+}
+EOF;
             $data = $this->graphql->query($query, "TechSpec", ["id" => "tt$this->imdbID"]);
             if (isset($data->title->technicalSpecifications)) {
                 $dataArray = (array) $data->title->technicalSpecifications;
