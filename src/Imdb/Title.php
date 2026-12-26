@@ -3246,7 +3246,7 @@ EOF;
                                 } elseif (isset($item->camera)) {
                                     $valueType = $item->camera;
                                 }
-                                $results[$dataArrayIndexKey][] = array(
+                                $this->techSpec[$dataArrayIndexKey][] = array(
                                     'type' => $valueType,
                                     'attributes' => $attributes
                                 );
@@ -3256,7 +3256,7 @@ EOF;
                 }
             }
         }
-        return $results;
+        return $this->techSpec;
     }
 
     #----------------------------------------------------------[ Movie Featured Reviews ]---
