@@ -82,10 +82,7 @@ class Title extends MdbBase
     protected array $productionBudget = array();
     protected array $grosses = array();
     protected array $alternateversions = array();
-    protected array $soundMix = array();
-    protected array $colors = array();
-    protected array $aspectRatio = array();
-    protected array $cameras = array();
+    protected array $techSpec = array();
     protected array $featuredReviews = array();
     protected array $faqs = array();
     protected bool $isAdult = false;
@@ -3177,82 +3174,83 @@ EOF;
      */
     public function techSpec(): array
     {
-        $results = array();
-        $query = <<<EOF
-query TechSpec(\$id: ID!) {
-  title(id: \$id) {
-    technicalSpecifications {
-      soundMixes {
-        items {
-          text
-          attributes {
-            text
+        if (empty($this->techSpec)) {
+            $query = <<<EOF
+    query TechSpec(\$id: ID!) {
+      title(id: \$id) {
+        technicalSpecifications {
+          soundMixes {
+            items {
+              text
+              attributes {
+                text
+              }
+            }
           }
-        }
-      }
-      colorations {
-        items {
-          text
-          attributes {
-            text
+          colorations {
+            items {
+              text
+              attributes {
+                text
+              }
+            }
           }
-        }
-      }
-      aspectRatios {
-        items {
-          aspectRatio
-          attributes {
-            text
+          aspectRatios {
+            items {
+              aspectRatio
+              attributes {
+                text
+              }
+            }
           }
-        }
-      }
-      cameras {
-        items {
-          camera
-          attributes {
-            text
+          cameras {
+            items {
+              camera
+              attributes {
+                text
+              }
+            }
           }
         }
       }
     }
-  }
-}
-EOF;
-        $data = $this->graphql->query($query, "TechSpec", ["id" => "tt$this->imdbID"]);
-        if (isset($data->title->technicalSpecifications)) {
-            $dataArray = (array) $data->title->technicalSpecifications;
-            if (count($dataArray) > 0) {
-                foreach ($dataArray as $dataArrayIndexKey => $value) {
-                    if (
-                        isset($value->items)
-                        && is_array($value->items)
-                        && count($value->items) > 0
-                    ) {
-                        foreach ($value->items as $item) {
-                            $attributes = array();
-                            if (
-                                isset($item->attributes)
-                                && is_array($item->attributes)
-                                && count($item->attributes) > 0
-                            ) {
-                                foreach ($item->attributes as $attribute) {
-                                    if (!empty($attribute->text)) {
-                                        $attributes[] = $attribute->text;
+    EOF;
+            $data = $this->graphql->query($query, "TechSpec", ["id" => "tt$this->imdbID"]);
+            if (isset($data->title->technicalSpecifications)) {
+                $dataArray = (array) $data->title->technicalSpecifications;
+                if (count($dataArray) > 0) {
+                    foreach ($dataArray as $dataArrayIndexKey => $value) {
+                        if (
+                            isset($value->items)
+                            && is_array($value->items)
+                            && count($value->items) > 0
+                        ) {
+                            foreach ($value->items as $item) {
+                                $attributes = array();
+                                if (
+                                    isset($item->attributes)
+                                    && is_array($item->attributes)
+                                    && count($item->attributes) > 0
+                                ) {
+                                    foreach ($item->attributes as $attribute) {
+                                        if (!empty($attribute->text)) {
+                                            $attributes[] = $attribute->text;
+                                        }
                                     }
                                 }
+                                $valueType = null;
+                                if (isset($item->text)) {
+                                    $valueType = $item->text;
+                                } elseif (isset($item->aspectRatio)) {
+                                    $valueType = $item->aspectRatio;
+                                } elseif (isset($item->camera)) {
+                                    $valueType = $item->camera;
+                                }
+                                $results[$dataArrayIndexKey][] = array(
+                                    'type' => $valueType,
+                                    'attributes' => $attributes
+                                );
                             }
-                            $valueType = null;
-                            if (isset($item->text)) {
-                                $valueType = $item->text;
-                            } elseif (isset($item->aspectRatio)) {
-                                $valueType = $item->aspectRatio;
-                            } elseif (isset($item->camera)) {
-                                $valueType = $item->camera;
-                            }
-                            $results[$dataArrayIndexKey][] = array(
-                                'type' => $valueType,
-                                'attributes' => $attributes
-                            );
                         }
                     }
                 }
