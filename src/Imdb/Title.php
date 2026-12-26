@@ -3174,72 +3174,99 @@ EOF;
         return $this->awards;
     }
 
-    #----------------------------------------------------------[ Sound ]---
     /**
-     * Get movie sound mixes
-     * @return array
-     *     [0] array
-     *          [type] string|null
-     *          [attributes] array
-     *              [0] string|null
+     * Get movie tech specs for soundMixes, colorations, aspectRatio and cameras
+     * @return array categorized by type
+     *      [soundMixes] array
+     *          [0] array
+     *              [type] string|null
+     *              [attributes] array
+     *                  [0] string
      */
-    public function sound(): array
+    public function techSpec(): array
     {
-        if (empty($this->soundMix)) {
-            $this->soundMix = $this->techSpec("soundMixes", "text");
+        $results = array();
+        $query = <<<EOF
+query TechSpec(\$id: ID!) {
+  title(id: \$id) {
+    technicalSpecifications {
+      soundMixes {
+        items {
+          text
+          attributes {
+            text
+          }
         }
-        return $this->soundMix;
+      }
+      colorations {
+        items {
+          text
+          attributes {
+            text
+          }
+        }
+      }
+      aspectRatios {
+        items {
+          aspectRatio
+          attributes {
+            text
+          }
+        }
+      }
+      cameras {
+        items {
+          camera
+          attributes {
+            text
+          }
+        }
+      }
     }
-    
-    #----------------------------------------------------------[ Colorations ]---
-    /**
-     * Get movie colorations like color or Black and white
-     * @return array
-     *     [0] array
-     *          [type] string|null
-     *          [attributes] array
-     *              [0] string|null
-     */
-    public function color(): array
-    {
-        if (empty($this->colors)) {
-            $this->colors = $this->techSpec("colorations", "text");
+  }
+}
+EOF;
+        $data = $this->graphql->query($query, "TechSpec", ["id" => "tt$this->imdbID"]);
+        if (isset($data->title->technicalSpecifications)) {
+            $dataArray = (array) $data->title->technicalSpecifications;
+            if (count($dataArray) > 0) {
+                foreach ($dataArray as $dataArrayIndexKey => $value) {
+                    if (
+                        isset($value->items)
+                        && is_array($value->items)
+                        && count($value->items) > 0
+                    ) {
+                        foreach ($value->items as $item) {
+                            $attributes = array();
+                            if (
+                                isset($item->attributes)
+                                && is_array($item->attributes)
+                                && count($item->attributes) > 0
+                            ) {
+                                foreach ($item->attributes as $attribute) {
+                                    if (!empty($attribute->text)) {
+                                        $attributes[] = $attribute->text;
+                                    }
+                                }
+                            }
+                            $valueType = null;
+                            if (isset($item->text)) {
+                                $valueType = $item->text;
+                            } elseif (isset($item->aspectRatio)) {
+                                $valueType = $item->aspectRatio;
+                            } elseif (isset($item->camera)) {
+                                $valueType = $item->camera;
+                            }
+                            $results[$dataArrayIndexKey][] = array(
+                                'type' => $valueType,
+                                'attributes' => $attributes
+                            );
+                        }
+                    }
+                }
+            }
         }
-        return $this->colors;
-    }
-    
-    #----------------------------------------------------------[ Aspect ratio ]---
-    /**
-     * Get movie aspect ratio like 1.66:1 or 16:9
-     * @return array
-     *     [0] array
-     *          [type] string|null
-     *          [attributes] array
-     *              [0] string|null
-     */
-    public function aspectRatio(): array
-    {
-        if (empty($this->aspectRatio)) {
-            $this->aspectRatio = this->techSpec("aspectRatios", "aspectRatio");
-        }
-        return $this->aspectRatio;
-    }
-    
-    #----------------------------------------------------------[ Cameras ]---
-    /**
-     * Get cameras used in this title
-     * @return array
-     *     [0] array
-     *          [type] string|null
-     *          [attributes] array
-     *              [0] string|null
-     */
-    public function camera(): array
-    {
-        if (empty($this->cameras)) {
-            $this->cameras = $this->techSpec("cameras", "camera");
-        }
-        return $this->cameras;
+        return $results;
     }
 
     #----------------------------------------------------------[ Movie Featured Reviews ]---
@@ -3865,64 +3892,6 @@ EOF;
             $airDate .= $date['year'];
         }
         return $airDate;
-    }
-
-    #----------------------------------------------------------[ Helper for Technical specifications  ]---
-    /**
-     * Get movie tech specs
-     * @param string $type input techspec type like soundMixes or aspectRatios
-     * @param string $valueType input type like text or soundMix
-     * @return array
-     *     [0] array
-     *          [type] string|null
-     *          [attributes] array
-     *              [0] string|null
-     */
-    protected function techSpec(string $type, string $valueType): array
-    {
-        $results = array();
-        $query = <<<EOF
-query TechSpec(\$id: ID!) {
-  title(id: \$id) {
-    technicalSpecifications {
-      $type {
-        items {
-          $valueType
-          attributes {
-            text
-          }
-        }
-      }
-    }
-  }
-}
-EOF;
-        $data = $this->graphql->query($query, "TechSpec", ["id" => "tt$this->imdbID"]);
-        if (
-            isset($data->title->technicalSpecifications->$type->items)
-            && is_array($data->title->technicalSpecifications->$type->items)
-            && count($data->title->technicalSpecifications->$type->items) > 0
-        ) {
-            foreach ($data->title->technicalSpecifications->$type->items as $item) {
-                $attributes = array();
-                if (
-                    isset($item->attributes)
-                    && is_array($item->attributes)
-                    && count($item->attributes) > 0
-                ) {
-                    foreach ($item->attributes as $attribute) {
-                        if (!empty($attribute->text)) {
-                            $attributes[] = $attribute->text;
-                        }
-                    }
-                }
-                $results[] = array(
-                    'type' => $item->$valueType ?? null,
-                    'attributes' => $attributes
-                );
-            }
-        }
-        return $results;
     }
 
     #----------------------------------------------------------[ imdbID redirect ]---
