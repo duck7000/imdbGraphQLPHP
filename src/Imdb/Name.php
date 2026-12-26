@@ -1196,7 +1196,7 @@ EOF;
     /**
      * Get person awards
      * @return array
-     *      [Academy Awards, USA] array
+     *      [ev0000003] array
      *          [0] array
      *              [awardYear]         int|null
      *              [awardCategory]     string|null
