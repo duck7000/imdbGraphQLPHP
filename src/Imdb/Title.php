@@ -1565,7 +1565,7 @@ EOF;
                                 'episode' => $epNumber,
                                 'imgUrl' => $imgUrl
                             );
-                        $episodes[] = $episode;
+                        $episodes[$epNumber] = $episode;
                     }
                     $this->seasonEpisodes[$seasonYear] = $episodes;
                 }
