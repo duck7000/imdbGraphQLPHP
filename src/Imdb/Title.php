@@ -16,6 +16,7 @@ use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
 use Imdb\Image;
 use Imdb\KeywordFunctions;
+use Imdb\EpisodeFunctions;
 
 /**
  * A title on IMDb
@@ -28,6 +29,7 @@ class Title extends MdbBase
 
     protected Image $imageFunctions;
     protected KeywordFunctions $keywordFunctions;
+    protected EpisodeFunctions $episodeFunctions;
     protected array $akas = array();
     protected array $releaseDates = array();
     protected array $countries = array();
@@ -101,6 +103,7 @@ class Title extends MdbBase
         $this->setid($id);
         $this->imageFunctions = new Image();
         $this->keywordFunctions = new KeywordFunctions($this->imdbID, $this->cache, $this->logger, $this->config);
+        $this->episodeFunctions = new EpisodeFunctions($this->imdbID, $this->cache, $this->logger, $this->config);
     }
 
     #-------------------------------------------------------------[ Title, originalTitle, year, endYear and movietype ]---
@@ -1500,76 +1503,10 @@ EOF;
     public function episode(bool $thumb = true, bool $yearbased = false): array
     {
         if (empty($this->seasonEpisodes)) {
-            // Check if season or year based
-            $seasonsData = $this->seasonYearCheck($yearbased);
-            if ($seasonsData === false) {
-                return $this->seasonEpisodes;
-            }
-            if (
-                is_array($seasonsData)
-                && count($seasonsData) > 0
-            ) {
-                foreach ($seasonsData as $seasonsDataEdge) {
-                    if (empty($seasonsDataEdge->node->text)) {
-                        return $this->seasonEpisodes;
-                    }
-                    $seasonYear = $seasonsDataEdge->node->text;
-                    $filter = $this->buildFilter($seasonYear);
-                    if ($seasonYear == "Unknown") { //this is intended capitol
-                        $seasonYear = -1;
-                    }
-                    // Get all episodes
-                    $episodesData = $this->graphql->graphQlGetAllEpisodes("tt$this->imdbID", $filter);
-                    $episodes = array();
-                    foreach ($episodesData as $edge) {
-                        $dateParts = array(
-                            'day' => $edge->node->releaseDate->day ?? null,
-                            'month' => $edge->node->releaseDate->month ?? null,
-                            'year' => $edge->node->releaseDate->year ?? null
-                        );
-                        $airDate = $this->buildDateString($dateParts);
-                        $epNumber = null;
-                        if (isset($edge->node->series->displayableEpisodeNumber->episodeNumber->episodeNumber)) {
-                            $epNumber = $edge->node->series->displayableEpisodeNumber->episodeNumber->episodeNumber;
-                            // Unknown episodes get a number to keep them separate.
-                            if ($epNumber == "unknown") {
-                                $epNumber = -1;
-                            }
-                        }
-                        $imgUrl = null;
-                        if (!empty($edge->node->primaryImage->url)) {
-                            $img = str_replace('.jpg', '', $edge->node->primaryImage->url);
-                            if ($thumb === true) {
-                                $fullImageWidth = $edge->node->primaryImage->width;
-                                $fullImageHeight = $edge->node->primaryImage->height;
-                                $newImageWidth = $this->config->episodeThumbnailWidth;
-                                $newImageHeight = $this->config->episodeThumbnailHeight;
-                                $parameter = $this->imageFunctions->resultParameter(
-                                    $fullImageWidth,
-                                    $fullImageHeight,
-                                    $newImageWidth,
-                                    $newImageHeight
-                                );
-                                $imgUrl = $img . $parameter;
-                            } else {
-                                $imgUrl = $img . 'QL100_SX1000_.jpg';
-                            }
-                        }
-                        $episode = array(
-                                'imdbid' => isset($edge->node->id) ? str_replace('tt', '', $edge->node->id) : null,
-                                'title' => $edge->node->titleText->text ?? null,
-                                'airdate' => $airDate,
-                                'airdateParts' => $dateParts,
-                                'plot' => $edge->node->plot->plotText->plainText ?? null,
-                                'season' => $seasonYear,
-                                'episode' => $epNumber,
-                                'imgUrl' => $imgUrl
-                            );
-                        $episodes[$epNumber] = $episode;
-                    }
-                    $this->seasonEpisodes[$seasonYear] = $episodes;
-                }
-            }
+            $this->seasonEpisodes = $this->episodeFunctions->getEpisode(
+                $thumb,
+                $yearbased
+            );
         }
         return $this->seasonEpisodes;
     }
@@ -3295,102 +3232,6 @@ EOF;
             );
         }
         return $output;
-    }
-
-    #----------------------------------------------------------[ Helper for Episode() build filter ]---
-    /**
-     * Build filter constraint for episode()
-     * @param string $seasonYear node->text from season or year
-     * @return string
-     */
-    public function buildFilter(string $seasonYear): string
-    {
-        if (strlen($seasonYear) === 4) {
-            // year based Tv Series
-            $filter = 'filter:{releasedOnOrAfter:{day:1,month:1,year:' . $seasonYear . '},'
-                              . 'releasedOnOrBefore:{day:31,month:12,year:' . $seasonYear . '}}';
-        } else {
-            // To fetch data from unknown seasons/years
-            if ($seasonYear == "Unknown") { //this is intended capitol
-                $SeasonUnknown = "unknown"; //this is intended not capitol
-                $seasonFilter = "";
-            } else {
-                $seasonFilter = $seasonYear;
-                $SeasonUnknown = "";
-            }
-            $filter = 'filter:{includeSeasons:["' . $seasonFilter . '","' . $SeasonUnknown . '"]}';
-        }
-        return $filter;
-    }
-
-    #----------------------------------------------------------[ Helper for Episode() Season or year check ]---
-    /** Check if TV Series season or year based is wanted by the user
-     * @param bool $yearbased episodes, true: by year, false: by season
-     * @return array|false
-     */
-    private function seasonYearCheck(bool $yearbased): array|false
-    {
-        $querySeasons = <<<EOF
-query Seasons(\$id: ID!) {
-  title(id: \$id) {
-    episodes {
-      displayableSeasons(first: 9999) {
-        edges {
-          node {
-            text
-          }
-        }
-      }
-      displayableYears(first: 9999) {
-        edges {
-          node {
-            text
-          }
-        }
-      }
-    }
-  }
-}
-EOF;
-        $seasonsData = $this->graphql->query($querySeasons, "Seasons", ["id" => "tt$this->imdbID"]);
-        if (!empty($seasonsData->title->episodes)) {
-            if ($yearbased === false) {
-                $data = $seasonsData->title->episodes->displayableSeasons->edges;
-            } else {
-                $data = $seasonsData->title->episodes->displayableYears->edges;
-            }
-        } else {
-            return false;
-        }
-        return $data;
-
-    }
-
-    #----------------------------------------------------------[ Helper for episode() build date string ]---
-    /**
-     * build date string for episode()
-     * @param array $date input date array(['day'], ['month'], ['year'])
-     * @return string $airDate e.g. '20 jan. 2008'
-     */
-    private function buildDateString(array $date): string
-    {
-        $airDate = '';
-        if (!empty($date['day'])) {
-            $airDate .= $date['day'];
-            if (!empty($date['month'])) {
-                $airDate .= ' ';
-            }
-        }
-        if (!empty($date['month'])) {
-            $airDate .= date('M', mktime(0, 0, 0, $date['month'], 10)) . '.';
-            if (!empty($date['year'])) {
-                $airDate .= ' ';
-            }
-        }
-        if (!empty($date['year'])) {
-            $airDate .= $date['year'];
-        }
-        return $airDate;
     }
 
     #----------------------------------------------------------[ imdbID redirect ]---
