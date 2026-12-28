@@ -7,6 +7,7 @@ require_once __DIR__ . '/src/Imdb/Logger.php';
 require_once __DIR__ . '/src/Imdb/Cache.php';
 require_once __DIR__ . '/src/Imdb/Image.php';
 require_once __DIR__ . '/src/Imdb/KeywordFunctions.php';
+require_once __DIR__ . '/src/Imdb/EpisodeFunctions.php';
 require_once __DIR__ . '/src/Imdb/Request.php';
 require_once __DIR__ . '/src/Imdb/GraphQL.php';
 require_once __DIR__ . '/src/Imdb/MdbBase.php';
