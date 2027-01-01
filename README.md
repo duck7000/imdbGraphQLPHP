@@ -2,6 +2,7 @@ imdbGraphQLPHP
 =======
 
 PHP library for retrieving film and TV information from IMDb.<br>
+This library does NOT use any AI at all<br>
 This library uses GraphQL API from imdb to get the data.<br>
 Thanks to @tBoothman for his groundwork to make this possible!<br><br>
 
